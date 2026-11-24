@@ -15,6 +15,7 @@
 #include "ui_player.h"
 #include "weather.h"
 #include "computer.h"
+#include "night.h"
 
 using namespace esp_panel::drivers;
 using namespace esp_panel::board;
@@ -77,6 +78,7 @@ static void send_screenshot()
 //   COMPUTER PROVA <dato> <valore> | FINE     valori finti del computer, per le prove (computer.h)
 //   OTA_SET <password>                        password degli aggiornamenti via Wi-Fi (strumenti/aggiorna_wifi.py)
 //   LUCE                                      luce dello schermo e da dove viene
+//   NOTTE | NOTTE ORA | NOTTE FINE            schermo di notte: condizioni, orologio tenue subito, fine della prova
 static int full_brightness();
 static const char *light_source = "";
 static void handle_serial_line(String &line)
@@ -101,6 +103,8 @@ static void handle_serial_line(String &line)
     computer_serial(line.c_str() + 8);
   } else if (line == "METEO" || line.startsWith("METEO ")) {
     weather_serial(line.c_str() + 5);
+  } else if (line == "NOTTE" || line.startsWith("NOTTE ")) {
+    night_serial(line.c_str() + 5);
   } else if (line == "LUCE") {
     Serial.printf("Luce piena: %d%% (%s)\n", full_brightness(), light_source);
   } else if (line.startsWith("OTA_SET ")) {
@@ -232,6 +236,7 @@ void setup()
   lvgl_port_init(board->getLCD(), board->getTouch());
 
   computer_init();
+  night_init();
   net_start();
   spotify_start();
 
@@ -246,9 +251,11 @@ void setup()
 }
 
 // Luce dello schermo: piena, poi bassa dopo 2 minuti senza tocchi, spenta dopo altri 10 (anche con la
-// musica). Un tocco la riporta piena; a schermo spento quel tocco non preme niente.
+// musica). Un tocco la riporta piena; a schermo spento quel tocco non preme niente. Di notte, con il Mac
+// non in uso e senza musica, dopo 2 minuti c'è l'orologio tenue al 5% (night.cpp).
 static const uint32_t DIM_AFTER_MS = 2 * 60 * 1000, OFF_AFTER_MS = 12 * 60 * 1000;
 static const int BRIGHT_FULL = 100, BRIGHT_DIM = 15;
+static const int BRIGHT_NIGHT_CLOCK = 5;  // orologio tenue (SPEC_NOTTE §4.1; da provare 3-8%)
 
 // La luce "piena" segue lo schermo del Mac (che di solito si regola da solo sulla luce della stanza),
 // mai sotto il 10%. Senza il dato del Mac da più di un'ora: metà luce dal tramonto all'alba, piena di giorno.
@@ -306,9 +313,13 @@ static void update_backlight()
   uint32_t idle = millis() - lvgl_port_last_touch_ms();
   int full = full_brightness();
   int level = idle < DIM_AFTER_MS ? full : (idle < OFF_AFTER_MS ? min(BRIGHT_DIM, full) : 0);
+  // Orologio tenue (SPEC_NOTTE §4.1): luce fissa al 5% al posto del 15%, e di notte non si spegne più
+  bool night = night_update(idle);
+  if (night) level = BRIGHT_NIGHT_CLOCK;
+  // A schermo spento e con l'orologio tenue il primo tocco sveglia soltanto
+  lvgl_port_swallow_touch(level == 0 || night);
   if (level == current) return;
   bl->setBrightness(level);
-  lvgl_port_swallow_touch(level == 0);
   Serial.printf("Schermo: luce %d%%\n", level);
   current = level;
 }

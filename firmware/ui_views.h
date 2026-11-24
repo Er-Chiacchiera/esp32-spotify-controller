@@ -18,6 +18,7 @@ View *view_home();     // Ascolti, la Home di Spotify della fase 7 (ui_home.cpp)
 View *view_recent();   // Ascoltati di recente, tutti
 View *view_top();      // Più ascoltati
 View *view_settings(); // Impostazioni: Wi-Fi e Informazioni (ui_settings.cpp, SPEC_HOME_GIORNI §6)
+View *view_night();    // Impostazioni › Di notte (ui_settings.cpp, SPEC_NOTTE §6)
 // pending: aperta da un comando fallito per "nessun dispositivo attivo". body: corpo JSON del comando
 // da far ripartire (nullptr: riprende la riproduzione). from_home: indietro torna alla Home.
 View *view_devices(bool pending = false, const char *body = nullptr, const char *name = nullptr, bool from_home = false);

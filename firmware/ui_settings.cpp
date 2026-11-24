@@ -1,8 +1,9 @@
-// Impostazioni (SPEC_HOME_GIORNI §6, SPEC_COMPUTER §4, SPEC_CITTA §3): righe 712x80 da y 64, una per argomento. Barra con la Home accesa.
+// Impostazioni (SPEC_HOME_GIORNI §6, SPEC_COMPUTER §4, SPEC_CITTA §3, SPEC_NOTTE §5): righe 712x80 da y 64, una per argomento. Barra con la Home accesa.
 #include <Arduino.h>
 #include <esp_app_desc.h>
 #include "computer.h"
 #include "net.h"
+#include "night.h"
 #include "weather.h"
 #include "ui.h"
 #include "ui_cities.h"
@@ -13,7 +14,7 @@
 
 class SettingsView : public View {
   Header header;
-  lv_obj_t *wifi_sub = nullptr, *computer_sub = nullptr, *cities_sub = nullptr, *info_sub = nullptr;
+  lv_obj_t *wifi_sub = nullptr, *computer_sub = nullptr, *cities_sub = nullptr, *night_sub = nullptr, *info_sub = nullptr;
   lv_obj_t *pair_btn = nullptr, *pair_label = nullptr;
   uint32_t ticks = 0;
 
@@ -65,6 +66,7 @@ class SettingsView : public View {
     else strlcpy(def, "Posizione attuale", sizeof(def));
     if (n) snprintf(saved, sizeof(saved), " \xC2\xB7 %d %s", n, n == 1 ? "citt\xC3\xA0 salvata" : "citt\xC3\xA0 salvate");
     ui_set_text(cities_sub, "%s%s", def, saved);
+    ui_set_text_raw(night_sub, night_clock_enabled() ? "Orologio tenue dal tramonto all'alba" : "Schermo spento, come di giorno");
     char sha[17];
     esp_app_get_elf_sha256(sha, sizeof(sha));
     if (st.state == NET_CONNECTED) ui_set_text(info_sub, "Firmware %s \xC2\xB7 IP %s", sha, st.ip);
@@ -97,7 +99,9 @@ public:
     lv_obj_t *cities = make_row(root, 2, IC_MARKER, "Citt\xC3\xA0 del meteo",
                                 [](lv_event_t *e) { nav_push(view_cities(false, nav_depth())); });
     cities_sub = ui_make_line_label(cities, &font_it_16, COL_TEXT_2, 88, 43, 600);
-    lv_obj_t *info = make_row(root, 3, IC_INFO, "Informazioni");
+    lv_obj_t *night = make_row(root, 3, IC_MOON, "Di notte", [](lv_event_t *e) { nav_push(view_night()); });
+    night_sub = ui_make_line_label(night, &font_it_16, COL_TEXT_2, 88, 43, 600);
+    lv_obj_t *info = make_row(root, 4, IC_INFO, "Informazioni");
     info_sub = ui_make_line_label(info, &font_it_16, COL_TEXT_2, 88, 43, 600);
     refresh();
   }
@@ -110,8 +114,65 @@ public:
   void destroyed() override
   {
     header = Header();
-    wifi_sub = computer_sub = cities_sub = info_sub = pair_btn = pair_label = nullptr;
+    wifi_sub = computer_sub = cities_sub = night_sub = info_sub = pair_btn = pair_label = nullptr;
   }
 };
 
 View *view_settings() { return new SettingsView(); }
+
+// Pagina "Di notte" (SPEC_NOTTE §6): due scelte, il tocco sceglie subito e sposta il segno
+class NightView : public View {
+  Header header;
+  lv_obj_t *checks[2] = {};
+  static NightView *shown;  // per gli eventi delle righe
+
+  void update_checks()
+  {
+    bool clock = night_clock_enabled();
+    ui_set_hidden(checks[0], !clock);
+    ui_set_hidden(checks[1], clock);
+  }
+
+public:
+  Section section() const override { return SEC_NONE; }
+
+  void build(lv_obj_t *root) override
+  {
+    header = Header();
+    header.create(root, true, "Di notte");
+    shown = this;
+    static const char *const TITLES[2] = { "Orologio tenue", "Schermo spento" };
+    static const char *const SUBS[2] = { "Ora, data e domani in colori caldi, con pochissima luce",
+                                         "Come di giorno: luce bassa dopo 2 minuti, spento dopo 12" };
+    for (int i = 0; i < 2; i++) {
+      lv_obj_t *row = ui_make_touch(root, 0, 64 + i * 80, 712, 80, COL_PRESSED);
+      lv_obj_add_event_cb(row, [](lv_event_t *e) {
+        night_set_clock_enabled(lv_event_get_user_data(e) == nullptr);
+        if (shown) shown->update_checks();
+      }, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+      lv_obj_set_pos(ui_make_label(row, &font_it_sb20, COL_TEXT, TITLES[i]), 24, 15);
+      ui_set_text_raw(ui_make_line_label(row, &font_it_16, COL_TEXT_2, 24, 43, 600), SUBS[i]);
+      checks[i] = ui_make_label(row, &font_ic_28, COL_ACCENT, IC_CHECK);
+      lv_obj_set_pos(checks[i], 652, 26);
+    }
+    lv_obj_t *note = ui_make_label(root, &font_it_16, COL_TEXT_3,
+                                   "Di notte vuol dire dal tramonto all'alba nella citt\xC3\xA0 del meteo. Con il Mac acceso "
+                                   "e aperto, o con la musica che suona, la scheda fa come di giorno. Il primo tocco "
+                                   "riaccende la luce senza premere niente.");
+    lv_obj_set_width(note, 640);
+    lv_label_set_long_mode(note, LV_LABEL_LONG_WRAP);
+    lv_obj_set_pos(note, 24, 248);
+    update_checks();
+  }
+
+  void destroyed() override
+  {
+    header = Header();
+    checks[0] = checks[1] = nullptr;
+    shown = nullptr;
+  }
+};
+
+NightView *NightView::shown = nullptr;
+
+View *view_night() { return new NightView(); }

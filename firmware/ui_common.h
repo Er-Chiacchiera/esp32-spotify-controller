@@ -28,6 +28,9 @@
 #define COL_WARN lv_color_hex(0xFF9800)
 #define COL_WARN_BG lv_color_hex(0x33240D)
 // Solo meteo (SPEC_METEO §5): icona del sole e probabilità di pioggia
+// Orologio tenue di notte (SPEC_NOTTE §3): ambra su nero
+#define COL_NIGHT_1 lv_color_hex(0xC08040)
+#define COL_NIGHT_2 lv_color_hex(0x7A522A)
 #define COL_WX_SUN lv_color_hex(0xFFC24B)
 #define COL_WX_RAIN lv_color_hex(0x6CB4F0)
 // Solo colori di segnale, mai di testo (SPEC_SOLE_ARIA §5): fasce dell'aria (EAQI), livelli dei pollini, luna
@@ -74,7 +77,7 @@ LV_FONT_DECLARE(font_ic_40);
 #define IC_DOWN "\xEF\x81\xB8"
 #define IC_PLUS "\xEF\x81\xA7"
 #define IC_CLOSE "\xEF\x80\x8D"
-#define IC_CHECK "\xEF\x80\x8C"
+#define IC_CHECK "\xEF\x80\x8C"  // font_ic_20/28/40
 #define IC_REFRESH "\xEF\x80\xA1"
 #define IC_WARN "\xEF\x81\xB1"
 #define IC_BACKSPACE "\xEF\x95\x9A"

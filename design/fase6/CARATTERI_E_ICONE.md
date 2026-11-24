@@ -157,3 +157,11 @@ Larghezze a 20 px: laptop, batterie e memory 25 px, hdd e desktop 22,5, thermome
 | `font_ic_40` | + map-marker-alt `0xF3C5` |
 
 Firmware a 2 344 782 byte (74% della partizione).
+
+## 8. Schermo di notte (aggiunto il 24 novembre 2026, `design/notte/SPEC_NOTTE.md` §7)
+
+| File | Contenuto |
+|---|---|
+| `font_ic_28` | + check `0xF00C` (`IC_CHECK`, la scelta attiva in Impostazioni › Di notte) |
+
+Colori nuovi in `ui_common.h`: `COL_NIGHT_1` #C08040 (ora) e `COL_NIGHT_2` #7A522A (data e riga di domani). Firmware a 2 368 078 byte (75% della partizione).

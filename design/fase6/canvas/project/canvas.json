@@ -44,6 +44,10 @@
   {
    "id": "mac",
    "name": "Comandi del Mac"
+  },
+  {
+   "id": "notte",
+   "name": "Schermo di notte"
   }
  ],
  "boards": {
@@ -1013,6 +1017,46 @@
    "h": 480,
    "page": "mac",
    "title": "17 · Abbina di nuovo (da Impostazioni)"
+  },
+  "nt_01_notte.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 800,
+   "h": 480,
+   "page": "notte",
+   "title": "01 · Orologio tenue"
+  },
+  "nt_02_notte-senza-meteo.dc.html": {
+   "x": 880,
+   "y": 0,
+   "w": 800,
+   "h": 480,
+   "page": "notte",
+   "title": "02 · Senza dati del meteo"
+  },
+  "nt_03_notte-spostata.dc.html": {
+   "x": 1760,
+   "y": 0,
+   "w": 800,
+   "h": 480,
+   "page": "notte",
+   "title": "03 · Dieci minuti dopo: tutto spostato di qualche pixel"
+  },
+  "nt_04_impostazioni.dc.html": {
+   "x": 0,
+   "y": 560,
+   "w": 800,
+   "h": 480,
+   "page": "notte",
+   "title": "04 · Impostazioni con la riga Di notte"
+  },
+  "nt_05_di-notte.dc.html": {
+   "x": 880,
+   "y": 560,
+   "w": 800,
+   "h": 480,
+   "page": "notte",
+   "title": "05 · Pagina Di notte"
   }
  },
  "order": [
@@ -1139,7 +1183,12 @@
   "cm_14_stato.dc.html",
   "cm_15_impostazioni-abbina.dc.html",
   "cm_16_impostazioni-abbinata.dc.html",
-  "cm_17_abbina-di-nuovo.dc.html"
+  "cm_17_abbina-di-nuovo.dc.html",
+  "nt_01_notte.dc.html",
+  "nt_02_notte-senza-meteo.dc.html",
+  "nt_03_notte-spostata.dc.html",
+  "nt_04_impostazioni.dc.html",
+  "nt_05_di-notte.dc.html"
  ],
  "notes": {},
  "designSystems": []

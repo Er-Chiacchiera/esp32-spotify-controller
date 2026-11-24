@@ -69,7 +69,8 @@ void computer_pair_close();
 // Comando seriale "COMPUTER": stampa l'ultimo stato ricevuto.
 // "COMPUTER PROVA <dato> <valore>" cambia un dato in tutti i pacchetti che arrivano (anche senza Mac: finge un
 // pacchetto ogni 5 s), "COMPUTER PROVA FINE" toglie le prove. Dati: batteria, stato (carica/ac/batteria),
-// minuti, cpu, memoria (% libera), disco (GB liberi), caldo (0/1), cuffie (%, -1 nessuna), fisso.
+// minuti, cpu, memoria (% libera), disco (GB liberi), caldo (0/1), cuffie (%, -1 nessuna), fisso,
+// luce (luce dello schermo del Mac, -1 coperchio chiuso).
 // "COMPUTER ABBINA" apre un codice e lo stampa, "COMPUTER DIMENTICA" cancella l'abbinamento,
 // "COMPUTER COMANDO <volume|muto|microfono|sveglio|schermo|stop> [valore]" manda un comando al Mac.
 void computer_serial(const char *args);

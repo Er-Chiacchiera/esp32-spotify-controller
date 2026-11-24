@@ -122,8 +122,8 @@ int computer_top_alert(const ComputerStatus &c)
 }
 
 // Prove dal comando seriale: valori che sostituiscono quelli dei pacchetti
-enum { OV_BATTERY, OV_POWER, OV_MINUTES, OV_CPU, OV_MEMORY, OV_DISK, OV_THERMAL, OV_HEADPHONES, OV_FIXED, OV_COUNT };
-static const char *const OV_NAMES[OV_COUNT] = { "batteria", "stato", "minuti", "cpu", "memoria", "disco", "caldo", "cuffie", "fisso" };
+enum { OV_BATTERY, OV_POWER, OV_MINUTES, OV_CPU, OV_MEMORY, OV_DISK, OV_THERMAL, OV_HEADPHONES, OV_FIXED, OV_LIGHT, OV_COUNT };
+static const char *const OV_NAMES[OV_COUNT] = { "batteria", "stato", "minuti", "cpu", "memoria", "disco", "caldo", "cuffie", "fisso", "luce" };
 static bool ov_set[OV_COUNT];
 static float ov_val[OV_COUNT];
 static ComputerStatus raw;  // ultimo pacchetto ricevuto, prima delle prove
@@ -151,6 +151,7 @@ static void apply_overrides(ComputerStatus &c)
     else if (!c.headphones[0]) strlcpy(c.headphones, "AirPods Pro", sizeof(c.headphones));
   }
   if (ov_set[OV_FIXED]) c.battery = -1;
+  if (ov_set[OV_LIGHT]) c.light = ov_val[OV_LIGHT];  // -1: coperchio chiuso (schermo di notte)
   if (c.battery < 0) c.power = PW_NONE;
   else if (c.power == PW_NONE) c.power = PW_AC;
 }
@@ -603,7 +604,7 @@ void computer_serial(const char *args)
       while (k < OV_COUNT && strcmp(key, OV_NAMES[k])) k++;
       if (k == OV_COUNT) {
         xSemaphoreGive(mutex);
-        Serial.println("COMPUTER PROVA: dati batteria, stato, minuti, cpu, memoria, disco, caldo, cuffie, fisso, FINE");
+        Serial.println("COMPUTER PROVA: dati batteria, stato, minuti, cpu, memoria, disco, caldo, cuffie, fisso, luce, FINE");
         return;
       }
       ov_set[k] = true;

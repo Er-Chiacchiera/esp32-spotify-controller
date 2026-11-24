@@ -5,12 +5,14 @@
 #include <time.h>
 #include "computer.h"
 #include "net.h"
+#include "night.h"
 #include "spotify.h"
 #include "lvgl_v8_port.h"
 #include "ui_common.h"
 #include "ui_computer.h"
 #include "ui_list.h"
 #include "ui_nav.h"
+#include "ui_night.h"
 #include "ui_player.h"
 #include "ui_views.h"
 #include "ui_weather.h"
@@ -19,7 +21,7 @@ const char *const GIORNI[] = { "Domenica", "Luned\xC3\xAC", "Marted\xC3\xAC", "M
 const char *const MESI[] = { "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
                              "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre" };
 
-static lv_obj_t *panel_portal, *panel_saved, *panel_connecting, *panel_home, *panel_player, *panel_update;
+static lv_obj_t *panel_portal, *panel_saved, *panel_connecting, *panel_home, *panel_player, *panel_update, *panel_night;
 
 static lv_obj_t *portal_qr, *portal_net_label, *portal_pass_label;
 static lv_obj_t *saved_label;
@@ -243,7 +245,7 @@ static void show_only(lv_obj_t *panel)
 {
   if (panel == shown_panel) return;
   shown_panel = panel;
-  lv_obj_t *all[] = { panel_portal, panel_saved, panel_connecting, panel_home, panel_player, panel_update, nav_panel() };
+  lv_obj_t *all[] = { panel_portal, panel_saved, panel_connecting, panel_home, panel_player, panel_update, panel_night, nav_panel() };
   for (lv_obj_t *p : all) ui_set_hidden(p, p != panel);
 }
 
@@ -339,6 +341,18 @@ void ui_ask_forget_wifi() { forget_btn_cb(nullptr); }
 // Navigazione se aperta, Now playing se l'ha aperto l'utente (resta anche in pausa), altrimenti la Home
 static void show_main(const NetStatus &st)
 {
+  // Orologio tenue di notte (SPEC_NOTTE §2): al posto della Home in luce bassa, che resta pronta sotto
+  // per il primo tocco (quel tocco non preme niente: lvgl_port_swallow_touch in firmware.ino)
+  if (night_clock_on()) {
+    if (shown_panel != panel_night) {
+      ui_open_home();
+      night_panel_shown();
+    }
+    night_panel_update();
+    show_only(panel_night);
+    nav_tick();
+    return;
+  }
   SpotifyStatus sp;
   spotify_get_status(&sp);
   PlayerState p;
@@ -418,6 +432,7 @@ void ui_create()
   create_home(scr);
   panel_player = player_panel_create(scr);
   nav_create(scr);
+  panel_night = night_panel_create(scr);  // per ultimo: copre tutto
 
   lv_timer_create(ui_timer_cb, 100, NULL);
 }
