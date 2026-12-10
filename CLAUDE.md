@@ -62,6 +62,7 @@ Regole per le installazioni:
 - Segreti (password Wi-Fi, client ID, refresh token) mai nel codice né in git: NVS sulla scheda, `.env` sul PC, entrambi in `.gitignore`.
 - Rete su un core, LVGL sull'altro; JSON e immagini in PSRAM.
 - Repository **pubblico** su GitHub dal 2026-11-05: https://github.com/Er-Chiacchiera/esp32-spotify-controller (ramo `main`, guida in `README.md` inglese + `README.it.md` italiano, licenza MIT). Commit con l'email anonima di GitHub già impostata nel repository (`git config user.email`), non quella personale, e **senza la riga "Co-Authored-By: Claude"** (Valerio non vuole Claude fra i coautori su GitHub, 2026-11-05). Prima di ogni push: niente segreti (`.env` è escluso, controllare comunque) e niente nome della rete Wi-Fi nelle foto nuove dell'Orologio (va coperto, lasciando l'icona). Fare commit e push solo quando Valerio lo chiede o dopo una funzione finita e provata.
+- Copie di lavoro (2026-12-10, regola di Valerio): quando un ramo è stato unito su GitHub, rimuovere la sua copia in `.claude/worktrees` con `git worktree remove <percorso>` e poi lanciare `git worktree prune`. Non lasciare copie di lavoro aperte a fine sessione: prima di chiudere controllare con `git worktree list`.
 - Endpoint Spotify secondo le regole Development Mode 2026 (vedi `PIANO.md`): `/playlists/{id}/items`, ricerca max 10, niente top-tracks artista né browse.
 
 ## Stato
