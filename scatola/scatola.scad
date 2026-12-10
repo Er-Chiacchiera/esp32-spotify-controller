@@ -71,6 +71,7 @@ HOLES = [[HOLE_IN, HOLE_IN], [PCB_W - HOLE_IN, HOLE_IN],
 TILT    = 25;    // inclinazione all'indietro
 SHELF_H = 36;    // altezza del bordo inferiore della scatola dal tavolo: spazio per spina e cavo
 ST_W    = 116;   // larghezza del supporto
+PROVA_W = 43;    // larghezza della striscia di prova: asola delle spine (33) + 5 mm per parte
 ST_T    = 4.0;   // spessore delle pareti del supporto
 ST_GAP  = 0.4;
 REST_T  = 50;    // fin dove arriva lo schienale sulla scatola
@@ -259,6 +260,12 @@ module on_stand() { multmatrix(SLAB_M) children(); }
 if (part == "cornice")       { if (posa) on_stand() cornice(); else cornice(); }
 else if (part == "retro")    { if (posa) on_stand() retro();   else retro(); }
 else if (part == "supporto") supporto();
+// Striscia di prova del supporto: tutta l'asola delle spine con 5 mm di parete per parte, il foro del tondino,
+// il ripiano e il labbro (stl/prova_supporto.stl). Si stampa coricata su un fianco come il supporto.
+else if (part == "prova") intersection() {
+    supporto();
+    translate([(UART_X + USB_X) / 2 - PCB_W / 2 - PROVA_W / 2, -500, -500]) cube([PROVA_W, 1000, 1000]);
+}
 else if (part == "scheda")   { if (posa) on_stand() scheda();  else scheda(); }
 else if (part == "esploso") {
     color("#2b2b2b") translate([0, 0, 40]) cornice();

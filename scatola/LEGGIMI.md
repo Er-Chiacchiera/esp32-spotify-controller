@@ -10,11 +10,12 @@ Versione del 5 novembre 2026, rivista da Claude Design (`design/scatola/SPEC_SCA
 | --- | --- | --- |
 | `stl/cornice.stl` | Fronte con la finestra dello schermo e i quattro lati | A faccia in giù, senza supporti |
 | `stl/retro.stl` | Coperchio posteriore con le colonnine delle viti | A faccia in giù (bordino verso l'alto), senza supporti |
+| `stl/prova_supporto.stl` | Striscia di prova del supporto (asola, tondino, labbro) | Come il supporto |
 | `stl/supporto.stl` | Leggio da scrivania, schermo inclinato di 25°, con il foro per il tondino di zavorra | Coricato su un fianco, senza supporti (il foro del tondino viene in verticale) |
 
 Materiale: PLA nero **opaco** ("matte") o PETG, strati da 0,2 mm, 3 perimetri, riempimento 20%. La cornice viene meglio su un piatto PEI ruvido: il davanti prende una grana uniforme.
 
-Prima del supporto intero conviene stampare una striscia di prova larga 20 mm (`-D ST_W=20`, circa 40 minuti invece di 5 ore) per controllare il foro del tondino, il passaggio della spina a L e il labbro sulla cornice.
+Prima del supporto intero conviene stampare la striscia di prova `stl/prova_supporto.stl`: un pezzo largo 43 mm (circa 1 ora e mezza - 2 ore invece di 5-7) con tutta l'asola delle spine, il foro del tondino, il ripiano e il labbro. Si stampa coricata su un fianco come il supporto. Serve a controllare che il tondino entri, che la spina a L passi nell'asola e che la scatola appoggi bene sul ripiano e sul labbro.
 
 Minuteria:
 - 4 viti M3×10 (o M3×8) a testa cilindrica: entrano dal retro, passano nei fori della scheda e si avvitano nelle colonnine della cornice. **Mai M3×12**: sbucherebbero dal davanti. In alternativa, viti M3 con inserti filettati a caldo da 4 mm.
@@ -63,7 +64,7 @@ Il bordo inferiore della scatola sta 36 mm sopra il tavolo. La spina a L passa n
 openscad -D 'part="cornice"' -o scatola/stl/cornice.stl scatola/scatola.scad
 ```
 
-Per gli altri pezzi basta cambiare `cornice` in `retro` o `supporto`. Le misure sono in cima a `scatola.scad`.
+Per gli altri pezzi basta cambiare `cornice` in `retro`, `supporto` o `prova` (la striscia di prova). Le misure sono in cima a `scatola.scad`.
 
 I render si fanno con Blender: prima si esportano i pezzi in posizione (`-D posa=true`, in `scatola/prove/posa/`), poi:
 
