@@ -4,12 +4,12 @@ Aggiornato al 2 novembre 2026.
 
 ## Scheda e configurazione
 
-Si usa la VIEWE UEDX80480050E-WB-A già in casa: soddisfa tutti i requisiti, non serve comprare altro.
+Si usa la VIEWE UEDX80480043E (4,3"; fino al 15 dicembre 2026 creduta la 5", UEDX80480050E-WB-A) già in casa: soddisfa tutti i requisiti, non serve comprare altro.
 
 | Componente | Valore |
 | --- | --- |
 | Modulo | ESP32-S3-WROOM-1 N16R8 (16 MB flash, 8 MB PSRAM OPI) |
-| Display | 5", 800×480, RGB parallelo, controller ST7262 |
+| Display | 4,3", 800×480, RGB parallelo, controller ST7262 |
 | Touch | Capacitivo GT911 su I2C |
 | Extra | Slot microSD, LED RGB, tasti BOOT e RESET |
 | Porta "UART" (USB-C) | Caricamento firmware e log seriali |

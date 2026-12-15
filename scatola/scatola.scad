@@ -1,5 +1,6 @@
-// Scatola del controller Spotify per la VIEWE UEDX80480050E-WB-A (5", 800x480).
-// Misure della scheda dal disegno ufficiale "UEDX80480050E-WB-A V3.3 SPEC", pagina 12.
+// Scatola del controller Spotify per la VIEWE UEDX80480043E (4,3", 800x480), revisioni WB-A e WB-B.
+// Misure della scheda dai disegni ufficiali "UEDX80480043E-WB-A V3.2 SPEC" (pagina 12) e "WB-B V1.0 SPEC" (pagina 11).
+// Fino al 15 dicembre 2026 il modello era fatto per la versione da 5" (UEDX80480050E): la scheda vera e' la 4,3".
 //
 // Tre pezzi da stampare:
 //   cornice  - fronte con la finestra dello schermo e le pareti (si stampa a faccia in giu')
@@ -10,6 +11,8 @@
 // Esportare un pezzo:  openscad -D 'part="cornice"' -o cornice.stl scatola.scad
 // Viste: "insieme" (sul supporto), "esploso", "scheda" (solo la sagoma della scheda).
 
+verifica_dz = 0;       // solo per part="verifica_cornice": scheda spostata verso il retro di tanti mm
+
 use <font/Montserrat-Medium.ttf>   // stesso carattere dell'interfaccia (licenza OFL in font/OFL.txt)
 
 part = "insieme";
@@ -18,26 +21,29 @@ $fn = 64;
 
 // ---------------------------------------------------------------- scheda
 // Vista frontale, schermo dritto, origine nell'angolo in basso a sinistra del circuito.
-PCB_W = 136.73;
-PCB_H = 83.70;
+PCB_W = 121.61;
+PCB_H = 75.25;
 PCB_T = 1.60;
 HOLE_IN = 3.50;                    // fori M3 (diametro 3,2) a 3,5 mm dai bordi
-LCM = [8.01, 3.95, 120.70, 75.80]; // vetro: x, y, larghezza, altezza
-AA  = [14.36, 11.39, 108.00, 64.80]; // area attiva (800x480)
-LCM_T = 4.80;                      // dal fronte del circuito al vetro
+LCM = [8.11, 4.00, 105.50, 67.20]; // vetro: x, y, larghezza, altezza
+AA  = [13.21, 13.16, 95.04, 53.86]; // area attiva (800x480)
+LCM_T = 5.35;                      // dal fronte del circuito al vetro
 BACK_PARTS = 3.6;                  // componenti piu' alti sul retro (prese USB-C, modulo ESP32)
 
 // Bordo inferiore (prese verso il basso), distanze dal bordo sinistro visto da davanti
-UART_X  = 50.69;
-USB_X   = 68.97;
-BOOT_X  = 27.27;
-RESET_X = 17.02;
-// Bordo destro: fessura della microSD; bordo superiore: antenna del modulo ESP32
-SD_Y  = PCB_H - 14.26;
-ESP_X = PCB_W - 59.20;
+UART_X  = 61.16;
+USB_X   = 79.44;
+// Tasti boot e reset: si premono dal retro, a 2,45 mm dal bordo inferiore
+BOOT_X  = 37.75;
+RESET_X = 27.51;
+BTN_Y   = 2.45;
+JST_X   = 16.03;                   // connettore a 4 poli (solo revisione WB-B)
+// Bordo superiore: fessura della microSD e antenna del modulo ESP32
+SD_X  = PCB_W - 20.22;
+ESP_X = PCB_W - 51.57;
 
 // ---------------------------------------------------------------- scatola
-GAP     = 0.4;   // gioco attorno al circuito
+GAP     = 0.5;   // gioco attorno al circuito
 WALL    = 2.0;
 BACK_T  = 2.0;
 FRONT_T = 1.5;
@@ -46,14 +52,14 @@ R_EDGE  = 1.6;   // arrotondamento degli spigoli fronte/retro
 
 PCB_BACK_Z  = BACK_T + BACK_PARTS + 1.0;  // 6,6
 PCB_FRONT_Z = PCB_BACK_Z + PCB_T;         // 8,2
-GLASS_Z     = PCB_FRONT_Z + LCM_T;        // 13,0
-FRONT_IN_Z  = GLASS_Z + 0.4;              // 13,4 (gioco per la tolleranza del vetro)
-TOP_Z       = FRONT_IN_Z + FRONT_T;       // 14,9: spessore totale
+GLASS_Z     = PCB_FRONT_Z + LCM_T;        // 13,55
+FRONT_IN_Z  = GLASS_Z + 0.4;              // 13,95 (gioco per la tolleranza del vetro)
+TOP_Z       = FRONT_IN_Z + FRONT_T;       // 15,45: spessore totale
 
 OX = -GAP - WALL;
 OY = -GAP - WALL;
-OW = PCB_W + 2 * (GAP + WALL);            // 141,53
-OH = PCB_H + 2 * (GAP + WALL);            // 88,50
+OW = PCB_W + 2 * (GAP + WALL);            // 126,61
+OH = PCB_H + 2 * (GAP + WALL);            // 80,25
 
 WIN_M = 0.8;                              // la finestra supera l'area attiva di 0,8 mm
 PORT_Z = PCB_BACK_Z - 1.6;                // centro delle prese USB-C
@@ -111,12 +117,9 @@ module pill_y(x, z, w, h, y0, len) {   // asola orizzontale che attraversa una p
 // Aperture sui fianchi, uguali per cornice e retro
 module side_openings() {
     for (x = [UART_X, USB_X]) pill_y(x, PORT_Z, PORT_W, PORT_H, OY - 1, WALL + GAP + 2);
-    for (x = [BOOT_X, RESET_X])         // fori per premere boot e reset con una graffetta
-        translate([x, OY - 1, PCB_BACK_Z - 1.4]) rotate([-90, 0, 0]) cylinder(d = 2.4, h = WALL + GAP + 2);
-    // microSD sul bordo destro
-    translate([PCB_W - 1, SD_Y - 7, PCB_BACK_Z - 2.8]) cube([GAP + WALL + 2, 14, 3.4]);
-    // incavo per il dito attorno alla microSD
-    translate([OX + OW + 5.2, SD_Y, PCB_BACK_Z - 1.1]) scale([1, 1, 0.55]) sphere(d = 16);
+    // microSD sul bordo superiore, con un incavo per il dito
+    translate([SD_X - 7.5, PCB_H - 1, PCB_BACK_Z - 2.8]) cube([15, GAP + WALL + 2, 3.4]);
+    translate([SD_X, OY + OH + 5.2, PCB_BACK_Z - 1.1]) scale([1, 1, 0.55]) sphere(d = 16);
 }
 
 // ---------------------------------------------------------------- cornice
@@ -141,6 +144,8 @@ module cornice() {
         // fori pilota per viti M3 autofilettanti (o inserti a caldo M3 da 4 mm)
         for (p = HOLES) translate([p[0], p[1], PCB_FRONT_Z - 1]) cylinder(d = 2.6, h = FRONT_IN_Z - PCB_FRONT_Z + 1);
         side_openings();
+        // le prese USB-C sporgono di circa 0,8 mm dal circuito: scasso interno per farle passare montando la scheda
+        for (x = [UART_X, USB_X]) translate([x - 5.25, -GAP - 1, BACK_T - 1]) cube([10.5, 2, PORT_Z - BACK_T + 1]);
         // scritta sul bordo superiore, leggibile guardando dall'alto dal davanti
         translate([PCB_W / 2, OY + OH - 0.6, (BACK_T + TOP_Z - R_EDGE) / 2]) rotate([-90, 0, 0])
             linear_extrude(2) text(LABEL, size = 5, font = LABEL_FONT, halign = "center", valign = "center");
@@ -170,6 +175,12 @@ module retro() {
         // feritoie sopra il modulo ESP32 (scalda un po')
         for (i = [0 : 5]) translate([ESP_X, PCB_H - 8 - i * 4.2, -1])
             linear_extrude(BACK_T + 2) hull() for (dx = [-20, 20]) translate([dx, 0]) circle(d = 2.0);
+        // fori per premere boot e reset da dietro con una graffetta
+        for (x = [BOOT_X, RESET_X]) translate([x, BTN_Y, -1]) cylinder(d = 2.6, h = 10);
+        // il bordino si interrompe dove ci sono componenti sul bordo: modulo ESP32, prese, tasti e connettore a 4 poli
+        translate([ESP_X - 10, PCB_H - 3, BACK_T]) cube([20, 5, 5]);
+        translate([JST_X - 6, -2, BACK_T]) cube([BOOT_X + 5 - JST_X + 6, 4.5, 5]);
+        translate([UART_X - 6.5, -2, BACK_T]) cube([USB_X - UART_X + 13, 4.5, 5]);
         side_openings();
     }
 }
@@ -183,9 +194,11 @@ module scheda() {
         }
         color("#101010") translate([LCM[0], LCM[1], PCB_T]) cube([LCM[2], LCM[3], LCM_T]);
         color("#c8c8c8") {
-            for (x = [UART_X, USB_X]) translate([x - 4.5, -0.5, -3.2]) cube([9, 7.5, 3.2]);
+            for (x = [UART_X, USB_X]) translate([x - 4.7, -0.8, -3.2]) cube([9.4, 8.2, 3.2]);
             translate([ESP_X - 9, PCB_H - 25.5, -3.1]) cube([18, 25.5, 3.1]);
-            translate([PCB_W - 15, SD_Y - 7, -1.9]) cube([15, 14, 1.9]);
+            translate([SD_X - 7, PCB_H - 15, -1.9]) cube([15, 15, 1.9]);
+            for (x = [BOOT_X, RESET_X]) translate([x - 3, 0.4, -2.0]) cube([6, 4, 2.0]);
+            translate([JST_X - 5.5, 0.5, -3.6]) cube([11, 5, 3.6]);
         }
     }
 }
@@ -266,6 +279,10 @@ else if (part == "prova") intersection() {
     supporto();
     translate([(UART_X + USB_X) / 2 - PCB_W / 2 - PROVA_W / 2, -500, -500]) cube([PROVA_W, 1000, 1000]);
 }
+// Controllo degli incastri: quello che la scheda (spostata di verifica_dz) e la scatola hanno in comune. Deve essere vuoto.
+else if (part == "verifica_cornice") intersection() { cornice(); translate([0, 0, -verifica_dz]) scheda(); }
+else if (part == "verifica_retro")   intersection() { retro();   translate([0, 0, 0.02]) scheda(); }
+else if (part == "verifica_scatola") intersection() { retro(); cornice(); }
 else if (part == "scheda")   { if (posa) on_stand() scheda();  else scheda(); }
 else if (part == "esploso") {
     color("#2b2b2b") translate([0, 0, 40]) cornice();

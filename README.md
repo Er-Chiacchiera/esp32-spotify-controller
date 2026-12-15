@@ -2,7 +2,7 @@
 
 *[Leggi in italiano](README.it.md)*
 
-A 5" touch screen that sits next to your computer and works as a **remote control and dashboard for Spotify**: what's playing, playback controls, your library, search, queue, devices. Its home screen also shows the time, the weather, sunrise and sunset, the moon and air quality.
+A 4.3" touch screen that sits next to your computer and works as a **remote control and dashboard for Spotify**: what's playing, playback controls, your library, search, queue, devices. Its home screen also shows the time, the weather, sunrise and sunset, the moon and air quality.
 
 The board never plays audio. Music keeps coming out of your computer, phone or speakers: the screen only sends commands through the [Spotify Web API](https://developer.spotify.com/documentation/web-api) (a **Premium** account is required).
 
@@ -35,7 +35,7 @@ The interface is in Italian (the project was made in Italy). The screenshots are
 
 ## Hardware
 
-- **VIEWE UEDX80480050E-WB-A**: ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM), 5" RGB display 800×480 (ST7262), GT911 touch, microSD slot.
+- **VIEWE UEDX80480043E**: ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM), 4.3" RGB display 800×480 (ST7262), GT911 touch, microSD slot.
 - A USB-C cable. The board has two ports: **UART** (upload and logs) and **USB** (native USB, not used yet).
 
 Other ESP32-S3 boards with an 800×480 RGB display may work, but the display and touch settings in `firmware/` are written for this board.

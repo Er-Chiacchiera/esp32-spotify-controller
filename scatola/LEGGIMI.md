@@ -1,6 +1,8 @@
 # Scatola stampata in 3D
 
-Versione del 5 novembre 2026, rivista da Claude Design (`design/scatola/SPEC_SCATOLA.md`). Non ancora stampata né provata con la scheda vera.
+Versione del 15 dicembre 2026 per la scheda da **4,3"** (VIEWE UEDX80480043E). Quella di novembre era disegnata per la 5" e alla prima stampa è risultata troppo grande: non usare i file vecchi. Le scelte sul supporto vengono da `design/scatola/SPEC_SCATOLA.md`. Questa versione non è ancora stata stampata né provata con la scheda vera.
+
+I render qui sotto e in `render/` mostrano ancora la versione da 5".
 
 ![Davanti](render/1_fronte_nero.jpg)
 
@@ -12,6 +14,10 @@ Versione del 5 novembre 2026, rivista da Claude Design (`design/scatola/SPEC_SCA
 | `stl/retro.stl` | Coperchio posteriore con le colonnine delle viti | A faccia in giù (bordino verso l'alto), senza supporti |
 | `stl/prova_supporto.stl` | Striscia di prova del supporto (asola, tondino, labbro) | Come il supporto |
 | `stl/supporto.stl` | Leggio da scrivania, schermo inclinato di 25°, con il foro per il tondino di zavorra | Coricato su un fianco, senza supporti (il foro del tondino viene in verticale) |
+
+Gli stessi pezzi già girati come vanno stampati (cornice a faccia in giù, supporto e striscia di prova coricati su un fianco, tutti appoggiati sul piano) sono in `stl/da_stampare/`: sono quelli da mandare in stampa.
+
+**Stampare prima la sola cornice** (il pezzo più leggero) e appoggiarci dentro la scheda: se entra, l'immagine riempie la finestra e prese e microSD cadono nelle aperture, si stampa il resto.
 
 Materiale: PLA nero **opaco** ("matte") o PETG, strati da 0,2 mm, 3 perimetri, riempimento 20%. La cornice viene meglio su un piatto PEI ruvido: il davanti prende una grana uniforme.
 
@@ -25,15 +31,15 @@ Minuteria:
 
 ## Misure
 
-Le misure della scheda vengono dal disegno ufficiale VIEWE (`UEDX80480050E-WB-A V3.3 SPEC`, pagina 12), con tolleranza ±0,3 mm:
-- circuito 136,73 × 83,70 mm, spessore 1,6 mm;
+Le misure della scheda vengono dai disegni ufficiali VIEWE (`UEDX80480043E-WB-A V3.2 SPEC`, pagina 12, e `WB-B V1.0 SPEC`, pagina 11: stesso contorno), con tolleranza ±0,3 mm:
+- circuito 121,61 × 75,25 mm, spessore 1,6 mm;
 - fori Ø3,2 mm a 3,5 mm dai bordi;
-- vetro alto 4,8 mm sopra il circuito.
+- vetro 105,5 × 67,2 mm, alto 5,35 mm sopra il circuito; immagine 95,0 × 53,9 mm.
 
 | | Misura |
 | --- | --- |
-| Scatola | 141,5 × 88,5 × 14,9 mm |
-| Con il supporto | circa 142 × 107 × 116 mm (larghezza × profondità × altezza) |
+| Scatola | 126,6 × 80,3 × 15,5 mm |
+| Con il supporto | circa 127 × 107 × 109 mm (larghezza × profondità × altezza) |
 
 Scritta "Er_Chiacchiera" incisa per 0,6-0,8 mm, in Montserrat come l'interfaccia (`font/`, licenza OFL in `font/OFL.txt`):
 - sul bordo superiore della scatola, leggibile guardando dall'alto dal davanti;
@@ -42,9 +48,9 @@ Scritta "Er_Chiacchiera" incisa per 0,6-0,8 mm, in Montserrat come l'interfaccia
 Il testo si cambia in cima a `scatola.scad` (`LABEL`).
 
 Aperture:
-- **in basso**: le due prese USB-C (UART a sinistra, USB a destra) e due forellini per premere *boot* e *reset* con una graffetta;
-- **a destra**: la fessura della microSD, con un incavo per il dito;
-- **dietro**: feritoie sopra il modulo ESP32.
+- **in basso**: le due prese USB-C (UART a sinistra, USB a destra);
+- **in alto a destra**: la fessura della microSD, con un incavo per il dito;
+- **dietro**: feritoie sopra il modulo ESP32 e due forellini per premere *boot* e *reset* con una graffetta.
 
 Il bordo inferiore della scatola sta 36 mm sopra il tavolo. La spina a L passa nell'asola del ripiano, che continua fino allo schienale; il cavo scende dentro il supporto, corre sul fondo ed esce dietro da un arco di 16 × 10 mm aperto verso il tavolo (il cavo si infila da sotto, senza far passare la spina).
 

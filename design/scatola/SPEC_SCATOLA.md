@@ -1,5 +1,7 @@
 # SPEC scatola: revisione prima della stampa
 
+> **15 dicembre 2026:** le misure della scatola in questa SPEC sono per la scheda da 5", ma la scheda vera è la 4,3" (UEDX80480043E). Valgono ancora le scelte sul supporto (25°, tondino, asola); per le misure fa fede `scatola/scatola.scad`.
+
 Claude Design, 5 novembre 2026. Risponde a `design/BRIEF_SCATOLA.md` sulla prima versione di `scatola/scatola.scad`.
 
 ## In breve

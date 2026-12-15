@@ -2,7 +2,7 @@
 
 *[Read in English](README.md)*
 
-Uno schermo touch da 5" da tenere accanto al computer come **telecomando e cruscotto di Spotify**: cosa suona, i comandi, la libreria, la ricerca, la coda e i dispositivi. La sua Home mostra anche l'ora, il meteo, alba e tramonto, la luna e la qualità dell'aria.
+Uno schermo touch da 4,3" da tenere accanto al computer come **telecomando e cruscotto di Spotify**: cosa suona, i comandi, la libreria, la ricerca, la coda e i dispositivi. La sua Home mostra anche l'ora, il meteo, alba e tramonto, la luna e la qualità dell'aria.
 
 La scheda non riproduce mai l'audio. La musica continua a uscire dal computer, dal telefono o dalle casse: lo schermo manda solo i comandi tramite la [Web API di Spotify](https://developer.spotify.com/documentation/web-api) (serve un account **Premium**).
 
@@ -35,7 +35,7 @@ Le foto sono prese direttamente dalla scheda.
 
 ## Hardware
 
-- **VIEWE UEDX80480050E-WB-A**: ESP32-S3 N16R8 (16 MB di flash, 8 MB di PSRAM), display RGB 5" 800×480 (ST7262), touch GT911, lettore microSD.
+- **VIEWE UEDX80480043E**: ESP32-S3 N16R8 (16 MB di flash, 8 MB di PSRAM), display RGB 4,3" 800×480 (ST7262), touch GT911, lettore microSD.
 - Un cavo USB-C. La scheda ha due porte: **UART** (caricamento e registro) e **USB** (USB nativa, per ora non usata).
 
 Altre schede ESP32-S3 con display RGB 800×480 potrebbero andare, ma le impostazioni di schermo e touch in `firmware/` sono scritte per questa.

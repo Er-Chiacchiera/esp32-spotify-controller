@@ -24,12 +24,12 @@ SCELTE = args[1:]          # numeri delle inquadrature da fare (vuoto = tutte)
 # Stessi numeri di scatola.scad
 TILT = math.radians(25)
 SHELF_H = 36
-TOP_Z = 14.9
-GLASS_Z = 13.0
-AA = (14.36, 11.39, 108.00, 64.80)
-PCB_W = 136.73
-UART_X = 50.69
-OY = -2.4
+TOP_Z = 15.45
+GLASS_Z = 13.55
+AA = (13.21, 13.16, 95.04, 53.86)
+PCB_W = 121.61
+UART_X = 61.16
+OY = -2.5
 PORT_Z = 5.0
 ST_T, ST_GAP, ST_W = 4.0, 0.4, 116
 BOSS_D, ROD_D, ROD_L = 20, 12, 112
