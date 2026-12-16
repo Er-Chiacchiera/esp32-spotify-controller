@@ -1,6 +1,22 @@
 # SPEC scatola: revisione prima della stampa
 
-> **15 dicembre 2026:** le misure della scatola in questa SPEC sono per la scheda da 5", ma la scheda vera è la 4,3" (UEDX80480043E). Valgono ancora le scelte sul supporto (25°, tondino, asola); per le misure fa fede `scatola/scatola.scad`.
+## Revisione per la scheda da 4,3" (Claude Design, 16 dicembre 2026)
+
+La scheda vera è la 4,3" (UEDX80480043E), non la 5". Il modello è stato rifatto con le misure giuste e la grafica riguardata sui render nuovi. **Questa sezione vale al posto di quello che segue dove i numeri sono diversi**; il resto della SPEC (25°, tondino, labbro, spina a L, nero opaco) resta valido. I numeri finali sono in `scatola/scatola.scad`.
+
+**Giudizio: la grafica va bene, non si cambia strada.** Forma, raggi, smusso della finestra, triangolo aperto e nero opaco funzionano anche in piccolo. Anzi, la cornice è più equilibrata di prima: i bordi visibili a sinistra, a destra e sotto sono tutti di circa 13,5 mm (sulla 5" erano 14,5 ai lati e 11,5 sotto), sopra 8,4. Servivano solo pochi ritocchi, già applicati e approvati da Valerio il 16 dicembre 2026 (confronto in `prima_dopo_4.3.png`):
+
+| Cosa | Prima | Ora | Perché |
+|---|---|---|---|
+| Larghezza del supporto `ST_W` | 116 | **104** | con la scatola più stretta sporgeva solo 5 mm per lato e il supporto sembrava un blocco; ora la scatola sporge di 11,3 mm e torna a sembrare sospesa |
+| Tondino | Ø12 × 112 | **Ø12 × 100** | segue il supporto (2 mm incassato per lato); 100 mm è anche una misura comune, spesso già pronta |
+| Fessura della microSD, ora sul bordo alto | rettangolo con un incavo a sfera | **asola stondata 15,4 × 3,4, svasata a 45°** | l'incavo lasciava un contorno frastagliato; ora ha la forma delle prese e lo smusso della finestra |
+| Scritta sul bordo alto | al centro | **allineata a sinistra con l'immagine** | al centro finiva a ridosso della microSD; così scritta e fessura si bilanciano |
+| Feritoie | 6, ogni 4,2 mm | **5, ogni 3,4 mm** | le ultime due finivano contro lo schienale del supporto; ora restano circa 4 mm liberi |
+
+Stabilità (stesso modello a leve del §3.2): circa 3 N sul bordo alto dell'immagine, come nella proposta per la 5". Il supporto è più leggero, ma la scatola è più bassa e il dito spinge con meno leva.
+
+Altre differenze dalla 5": boot e reset si premono da dietro (due forellini in basso sul retro); spessore 15,45 mm; `GAP` 0,5.
 
 Claude Design, 5 novembre 2026. Risponde a `design/BRIEF_SCATOLA.md` sulla prima versione di `scatola/scatola.scad`.
 

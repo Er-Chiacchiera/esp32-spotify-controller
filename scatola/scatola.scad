@@ -63,6 +63,7 @@ OH = PCB_H + 2 * (GAP + WALL);            // 80,25
 
 WIN_M = 0.8;                              // la finestra supera l'area attiva di 0,8 mm
 PORT_Z = PCB_BACK_Z - 1.6;                // centro delle prese USB-C
+SD_Z   = PCB_BACK_Z - 1.1;                // centro della fessura della microSD
 PORT_W = 12.5;                            // spina del cavo con la sua plastica
 PORT_H = 7.0;
 
@@ -76,7 +77,7 @@ HOLES = [[HOLE_IN, HOLE_IN], [PCB_W - HOLE_IN, HOLE_IN],
 // ---------------------------------------------------------------- supporto
 TILT    = 25;    // inclinazione all'indietro
 SHELF_H = 36;    // altezza del bordo inferiore della scatola dal tavolo: spazio per spina e cavo
-ST_W    = 116;   // larghezza del supporto
+ST_W    = 104;   // larghezza del supporto: la scatola sporge di 11,3 mm per lato
 PROVA_W = 43;    // larghezza della striscia di prova: asola delle spine (33) + 5 mm per parte
 ST_T    = 4.0;   // spessore delle pareti del supporto
 ST_GAP  = 0.4;
@@ -117,9 +118,12 @@ module pill_y(x, z, w, h, y0, len) {   // asola orizzontale che attraversa una p
 // Aperture sui fianchi, uguali per cornice e retro
 module side_openings() {
     for (x = [UART_X, USB_X]) pill_y(x, PORT_Z, PORT_W, PORT_H, OY - 1, WALL + GAP + 2);
-    // microSD sul bordo superiore, con un incavo per il dito
-    translate([SD_X - 7.5, PCB_H - 1, PCB_BACK_Z - 2.8]) cube([15, GAP + WALL + 2, 3.4]);
-    translate([SD_X, OY + OH + 5.2, PCB_BACK_Z - 1.1]) scale([1, 1, 0.55]) sphere(d = 16);
+    // microSD sul bordo superiore: asola stondata come quelle delle prese, svasata a 45 gradi verso l'esterno per l'unghia
+    pill_y(SD_X, SD_Z, 15.4, 3.4, PCB_H - 1, GAP + WALL + 2);
+    hull() {
+        pill_y(SD_X, SD_Z, 15.4, 3.4, OY + OH - 1.6, 0.01);
+        pill_y(SD_X, SD_Z, 15.4 + 3.2, 3.4 + 3.2, OY + OH + 0.01, 0.01);
+    }
 }
 
 // ---------------------------------------------------------------- cornice
@@ -147,8 +151,9 @@ module cornice() {
         // le prese USB-C sporgono di circa 0,8 mm dal circuito: scasso interno per farle passare montando la scheda
         for (x = [UART_X, USB_X]) translate([x - 5.25, -GAP - 1, BACK_T - 1]) cube([10.5, 2, PORT_Z - BACK_T + 1]);
         // scritta sul bordo superiore, leggibile guardando dall'alto dal davanti
-        translate([PCB_W / 2, OY + OH - 0.6, (BACK_T + TOP_Z - R_EDGE) / 2]) rotate([-90, 0, 0])
-            linear_extrude(2) text(LABEL, size = 5, font = LABEL_FONT, halign = "center", valign = "center");
+        // allineata al bordo sinistro dell'immagine: a destra c'e' la microSD
+        translate([AA[0], OY + OH - 0.6, (BACK_T + TOP_Z - R_EDGE) / 2]) rotate([-90, 0, 0])
+            linear_extrude(2) text(LABEL, size = 5, font = LABEL_FONT, halign = "left", valign = "center");
     }
 }
 
@@ -173,7 +178,8 @@ module retro() {
             cylinder(d = 6.0, h = 1 + 3.0);   // testa della vite a filo del retro
         }
         // feritoie sopra il modulo ESP32 (scalda un po')
-        for (i = [0 : 5]) translate([ESP_X, PCB_H - 8 - i * 4.2, -1])
+        for (i = [0 : 4]) translate([ESP_X, PCB_H - 7 - i * 3.4, -1])   // restano 4 mm sopra lo schienale del supporto
+           
             linear_extrude(BACK_T + 2) hull() for (dx = [-20, 20]) translate([dx, 0]) circle(d = 2.0);
         // fori per premere boot e reset da dietro con una graffetta
         for (x = [BOOT_X, RESET_X]) translate([x, BTN_Y, -1]) cylinder(d = 2.6, h = 10);

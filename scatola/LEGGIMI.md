@@ -1,8 +1,6 @@
 # Scatola stampata in 3D
 
-Versione del 15 dicembre 2026 per la scheda da **4,3"** (VIEWE UEDX80480043E). Quella di novembre era disegnata per la 5" e alla prima stampa è risultata troppo grande: non usare i file vecchi. Le scelte sul supporto vengono da `design/scatola/SPEC_SCATOLA.md`. Questa versione non è ancora stata stampata né provata con la scheda vera.
-
-I render qui sotto e in `render/` mostrano ancora la versione da 5".
+Versione del 16 dicembre 2026 per la scheda da **4,3"** (VIEWE UEDX80480043E). Quella di novembre era disegnata per la 5" e alla prima stampa è risultata troppo grande: non usare i file vecchi. Le scelte sul supporto vengono da `design/scatola/SPEC_SCATOLA.md`. Questa versione non è ancora stata stampata né provata con la scheda vera.
 
 ![Davanti](render/1_fronte_nero.jpg)
 
@@ -26,7 +24,7 @@ Prima del supporto intero conviene stampare la striscia di prova `stl/prova_supp
 Minuteria:
 - 4 viti M3×10 (o M3×8) a testa cilindrica: entrano dal retro, passano nei fori della scheda e si avvitano nelle colonnine della cornice. **Mai M3×12**: sbucherebbero dal davanti. In alternativa, viti M3 con inserti filettati a caldo da 4 mm.
 - 4 piedini adesivi in gomma da 10 mm sotto il supporto, perché non scivoli.
-- 1 tondino d'acciaio pieno Ø12 mm lungo 112 mm (circa 100 g), da infilare nel foro davanti del supporto come zavorra. In ferramenta lo tagliano a misura; va bene anche una barra filettata M12. Se balla, una goccia di colla.
+- 1 tondino d'acciaio pieno Ø12 mm lungo 100 mm (circa 90 g), da infilare nel foro davanti del supporto come zavorra. In ferramenta lo tagliano a misura; va bene anche una barra filettata M12. Se balla, una goccia di colla.
 - Un cavo USB-C nero con la spina **a 90° "su/giù"** (il cavo esce perpendicolare alla faccia larga della spina), da inserire con il cavo rivolto verso il retro. In alternativa un adattatore USB-C maschio → femmina a 90° "su/giù" (ad esempio PremiumCord, Amazon B0C9TD16NP) con un cavo dritto qualsiasi che porti i dati; la parte vicino alla spina deve stare entro 12 × 6,5 mm. Va bene anche un cavo USB-C ↔ USB-C: la scheda ha le resistenze CC da 4,7 kΩ su tutte e due le prese (schema `Schematic/5.0.png` del repository VIEWE), quindi il Mac e i caricatori USB-C la alimentano. Una spina dritta entra lo stesso, ma il cavo piega stretto.
 
 ## Misure
@@ -42,14 +40,14 @@ Le misure della scheda vengono dai disegni ufficiali VIEWE (`UEDX80480043E-WB-A 
 | Con il supporto | circa 127 × 107 × 109 mm (larghezza × profondità × altezza) |
 
 Scritta "Er_Chiacchiera" incisa per 0,6-0,8 mm, in Montserrat come l'interfaccia (`font/`, licenza OFL in `font/OFL.txt`):
-- sul bordo superiore della scatola, leggibile guardando dall'alto dal davanti;
+- sul bordo superiore della scatola, leggibile guardando dall'alto dal davanti, allineata a sinistra con l'immagine;
 - sulla parete posteriore del supporto, sopra l'uscita del cavo, leggibile da dietro.
 
 Il testo si cambia in cima a `scatola.scad` (`LABEL`).
 
 Aperture:
 - **in basso**: le due prese USB-C (UART a sinistra, USB a destra);
-- **in alto a destra**: la fessura della microSD, con un incavo per il dito;
+- **in alto a destra**: la fessura della microSD, svasata per spingere la scheda con l'unghia;
 - **dietro**: feritoie sopra il modulo ESP32 e due forellini per premere *boot* e *reset* con una graffetta.
 
 Il bordo inferiore della scatola sta 36 mm sopra il tavolo. La spina a L passa nell'asola del ripiano, che continua fino allo schienale; il cavo scende dentro il supporto, corre sul fondo ed esce dietro da un arco di 16 × 10 mm aperto verso il tavolo (il cavo si infila da sotto, senza far passare la spina).

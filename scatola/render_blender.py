@@ -31,8 +31,8 @@ PCB_W = 121.61
 UART_X = 61.16
 OY = -2.5
 PORT_Z = 5.0
-ST_T, ST_GAP, ST_W = 4.0, 0.4, 116
-BOSS_D, ROD_D, ROD_L = 20, 12, 112
+ST_T, ST_GAP, ST_W = 4.0, 0.4, 104
+BOSS_D, ROD_D, ROD_L = 20, 12, 100
 TABLE_Z = -1.0             # la base del supporto scende a z -1 (piedini esclusi)
 SLAB_M = Matrix(((1, 0, 0, -PCB_W / 2),
                  (0, math.sin(TILT), -math.cos(TILT), -OY * math.sin(TILT) + TOP_Z * math.cos(TILT)),
@@ -241,7 +241,7 @@ tc.up_axis = "UP_Y"
 
 scene.render.engine = "CYCLES"
 RAPIDO = "RAPIDO" in os.environ
-scene.cycles.samples = 16 if RAPIDO else 160
+scene.cycles.samples = 16 if RAPIDO else 64
 scene.cycles.use_denoising = True
 prefs = bpy.context.preferences.addons["cycles"].preferences
 try:
@@ -294,7 +294,7 @@ shot("8_cavo_lato", (-0.40, 0.0, 0.06), (0.0, 0.022, 0.045), 50)
 parts["supporto"].hide_render = rod.hide_render = True
 show_cable(False)
 studio(True)
-center = local_to_world((68.37, 41.85, 7.45))
+center = local_to_world((PCB_W / 2, 37.6, TOP_Z / 2))
 shot("5_retro_scatola", center + Vector((0.17, 0.30, 0.16)), center, 60)
 low_light.energy = 14
 shot("6_sotto_scatola", center + Vector((0.12, -0.20, -0.27)), center + Vector((0, 0, -0.012)), 60)
