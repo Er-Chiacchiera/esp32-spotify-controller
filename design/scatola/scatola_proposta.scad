@@ -1,3 +1,4 @@
+// SUPERATO il 16/12/2026, NON STAMPARE: e' per la scheda da 5", quella vera e' la 4,3". Vale scatola/scatola.scad.
 // PROPOSTA di Claude Design (SPEC_SCATOLA.md): copia di scatola/scatola.scad del 5/11 con le modifiche al supporto.
 
 // Scatola del controller Spotify per la VIEWE UEDX80480050E-WB-A (5", 800x480).

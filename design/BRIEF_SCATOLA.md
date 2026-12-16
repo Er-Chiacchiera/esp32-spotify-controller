@@ -1,5 +1,7 @@
 # Brief: revisione della scatola stampata in 3D
 
+> **Superato il 16 dicembre 2026:** qui le misure sono per la scheda da 5", ma quella vera è la 4,3". Valgono `scatola/scatola.scad` e la prima sezione di `design/scatola/SPEC_SCATOLA.md`.
+
 5 novembre 2026. Prima versione della scatola disegnata in OpenSCAD e renderizzata con Blender. A Valerio la forma piace; prima di stamparla vogliamo un secondo parere sul design.
 
 ## Cosa è

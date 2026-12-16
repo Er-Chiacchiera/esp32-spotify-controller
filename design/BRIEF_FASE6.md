@@ -11,6 +11,7 @@ Allegato: `schermate/now_playing.png`, cattura reale 800×480 dello schermo attu
 - **Cos'è**: un telecomando/dashboard di Spotify da tenere sulla scrivania, accanto al computer. La scheda non riproduce audio: comanda il dispositivo che suona (PC, telefono, casse) tramite la Spotify Web API.
 - **Chi lo usa**: Valerio, in italiano. Uso quotidiano da seduto, a 50-70 cm. Gesti rapidi con un dito, spesso mentre fa altro al computer.
 - **Hardware**: display touch capacitivo da 5", **800×480 px in orizzontale** (circa 187 ppi: 48 px ≈ 6,5 mm). Un solo dito alla volta. Per ora niente case: vetro e cornice nera.
+  - **Corretto il 16 dicembre 2026:** lo schermo è da 4,3", non 5": circa 217 ppi, quindi 48 px ≈ 5,6 mm e 56-64 px ≈ 6,6-7,5 mm. Le misure in pixel non cambiano.
 - **Lingua**: italiano. Gli accenti sono supportati nei caratteri attuali (Latin-1 + Latin Extended-A).
 
 ## 2. Cosa esiste già (fasi 1-5)
