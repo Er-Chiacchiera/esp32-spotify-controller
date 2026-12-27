@@ -1,5 +1,7 @@
 # Specifica · Stato del computer
 
+> Dal 27/12/2026, con Monitor Mac aperta, gli avvisi di caldo e processore nella Home mostrano il programma responsabile e aprono la scheda Monitor: `../monitor/SPEC_MONITOR.md` §5.
+
 Risposta a `design/BRIEF_COMPUTER.md`. Si aggiunge a `home_giorni/SPEC_HOME_GIORNI.md` e a `fase6/SPEC_FASE6.md`: quello che qui non è nominato resta com'è. I nomi dei colori (`TEXT_2`, `SURFACE`, `WARN`…) sono quelli della SPEC 6 §3.1, più `AQ_2` e `AQ_5` della SPEC_SOLE_ARIA §5.1.
 
 **In breve**

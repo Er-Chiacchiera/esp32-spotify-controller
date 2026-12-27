@@ -1,5 +1,7 @@
 # Specifica · Comandi del Mac
 
+> Dal 27/12/2026 le schede della pagina Computer sono **tre**: Stato · Monitor · Comandi. Per l'intestazione (§3.1) valgono le posizioni di `../monitor/SPEC_MONITOR.md` §2.
+
 Risposta a `design/BRIEF_CONTROLLO_MAC.md`. Si aggiunge a `computer/SPEC_COMPUTER.md`, `home_giorni/SPEC_HOME_GIORNI.md` e `fase6/SPEC_FASE6.md`: quello che qui non è nominato resta com'è. I nomi dei colori (`TEXT_2`, `SURFACE`, `WARN`…) sono quelli della SPEC 6 §3.1, più `AQ_2` della SPEC_SOLE_ARIA §5.1.
 
 **In breve**
