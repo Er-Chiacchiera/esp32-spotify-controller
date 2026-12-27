@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Manda alla scheda lo stato del computer (batteria, processore, memoria, disco...) via Wi-Fi e riceve i comandi
-della scheda abbinata (volume, muto, microfono, tieni sveglio, schermo, stop).
+della scheda abbinata (volume, muto, microfono, tieni sveglio, schermo, stop, apri Monitor Mac).
 
 Uso (dalla cartella del progetto, il computer sulla stessa rete della scheda):
     python3 strumenti/ponte_computer.py                 # ogni 5 secondi, finché non lo fermi (ctrl+C)
@@ -42,6 +42,8 @@ VERSION = 2              # dalla 2 il programma riceve comandi
 DATA_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "ControllerSpotify")
 KEY_FILE = os.path.join(DATA_DIR, "chiave_scheda.json")
 STATE_FILE = os.path.join(DATA_DIR, "stato_ponte.json")
+MONITOR_FILE = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "MonitorMac", "stato.json")
+MONITOR_MAX_AGE_S = 30   # l'app lo riscrive ogni 4-10 s
 
 
 def run(*cmd):
@@ -147,26 +149,76 @@ def osascript(script):
     return run("osascript", "-e", script).strip()
 
 
+class AudioAddress(ctypes.Structure):
+    _fields_ = [("selector", ctypes.c_uint32), ("scope", ctypes.c_uint32), ("element", ctypes.c_uint32)]
+
+
+class CoreAudio:
+    """Legge volume e dispositivi direttamente da CoreAudio. Prima si lanciavano osascript ogni secondo e
+    system_profiler ogni 5: coreaudiod lavorava di continuo (27/12/2026, 47% di un core contro 10% a riposo)."""
+    SYSTEM = 1  # kAudioObjectSystemObject
+
+    def __init__(self):
+        fw = "/System/Library/Frameworks/%s.framework/%s"
+        self.ca = ctypes.CDLL(fw % ("CoreAudio", "CoreAudio"))
+        self.cf = ctypes.CDLL(fw % ("CoreFoundation", "CoreFoundation"))
+        self.cf.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+        self.cf.CFRelease.argtypes = [ctypes.c_void_p]
+
+    def get(self, obj, selector, scope, kind):
+        """Valore di una proprietà (codici di 4 lettere di AudioHardware.h), None se il dispositivo non ce l'ha"""
+        value = kind()
+        size = ctypes.c_uint32(ctypes.sizeof(kind))
+        addr = AudioAddress(int.from_bytes(selector.encode(), "big"), int.from_bytes(scope.encode(), "big"), 0)
+        err = self.ca.AudioObjectGetPropertyData(ctypes.c_uint32(obj), ctypes.byref(addr), 0, None,
+                                                 ctypes.byref(size), ctypes.byref(value))
+        return None if err else value.value
+
+    def device(self, selector):
+        return self.get(self.SYSTEM, selector, "glob", ctypes.c_uint32) or 0
+
+    def volume(self, device, scope):
+        v = self.get(device, "vmvc", scope, ctypes.c_float) if device else None
+        return -1 if v is None else round(v * 100)
+
+    def name(self, device):
+        ref = self.get(device, "lnam", "glob", ctypes.c_void_p) if device else None
+        if not ref:
+            return ""
+        buf = ctypes.create_string_buffer(256)
+        ok = self.cf.CFStringGetCString(ref, buf, len(buf), 0x08000100)  # UTF-8
+        self.cf.CFRelease(ref)
+        return buf.value.decode(errors="replace") if ok else ""
+
+
+CORE_AUDIO = CoreAudio()
+
+
 def audio():
     """(volume 0-100 o -1, audio muto, volume del microfono 0-100 o -1)"""
-    out = osascript("get volume settings")
-    vol = re.search(r"output volume:(\d+)", out)
-    mic = re.search(r"input volume:(\d+)", out)
-    return (int(vol.group(1)) if vol else -1, "output muted:true" in out, int(mic.group(1)) if mic else -1)
+    out = CORE_AUDIO.device("dOut")
+    muted = bool(out and CORE_AUDIO.get(out, "mute", "outp", ctypes.c_uint32))
+    return CORE_AUDIO.volume(out, "outp"), muted, CORE_AUDIO.volume(CORE_AUDIO.device("dIn "), "inpt")
 
 
 def audio_devices():
     """(nome dell'uscita, nome del microfono) in uso"""
-    out, inp, name = "", "", ""
-    for line in run("system_profiler", "SPAudioDataType").splitlines():
-        dev = re.match(r"^ {8}(\S.*):$", line)
-        if dev:
-            name = dev.group(1)
-        elif "Default Output Device: Yes" in line:
-            out = name
-        elif "Default Input Device: Yes" in line:
-            inp = name
-    return out, inp
+    return CORE_AUDIO.name(CORE_AUDIO.device("dOut")), CORE_AUDIO.name(CORE_AUDIO.device("dIn "))
+
+
+# ---------- Monitor Mac ----------
+
+def monitor_packet():
+    """"PM1 {json}" con temperature, processi e andamento, scritti dall'app Monitor Mac (~/Documents/Claude/Monitor
+    Mac). None se l'app è chiusa: il file non è più fresco."""
+    try:
+        if time.time() - os.path.getmtime(MONITOR_FILE) > MONITOR_MAX_AGE_S:
+            return None
+        with open(MONITOR_FILE, encoding="utf-8") as f:
+            packet = "PM1 " + json.dumps(json.load(f), ensure_ascii=False, separators=(",", ":"))
+    except (OSError, ValueError):
+        return None
+    return packet.encode() if len(packet.encode()) < 768 else None  # buffer di handle_packet() sulla scheda
 
 
 def load_json(path):
@@ -259,6 +311,13 @@ class Bridge:
                 self.sock.sendto(packet.encode(), (dest, PORT))
             except OSError as e:  # rete assente: si riprova al giro dopo
                 print(f"Invio a {dest} non riuscito: {e}", flush=True)
+        # I nomi dei programmi aperti vanno solo alla scheda abbinata, mai in broadcast a tutta la rete
+        monitor = monitor_packet() if self.board_ip and self.key else None
+        if monitor:
+            try:
+                self.sock.sendto(monitor, (self.board_ip, PORT))
+            except OSError:
+                pass  # già scritto sopra per lo stato
         return packet
 
     def remember_board(self, ip):
@@ -294,6 +353,9 @@ class Bridge:
             elif not value and self.awake():
                 self.awake_proc.terminate()
                 self.awake_proc.wait()
+        elif cmd == "monitor":  # apre l'app Monitor Mac, o la porta davanti
+            if subprocess.run(["open", "-a", "Monitor Mac"], capture_output=True).returncode:
+                raise OSError("Monitor Mac non è installata")
         elif cmd == "screen":
             return ["pmset", "displaysleepnow"]
         elif cmd == "sleep":

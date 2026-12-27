@@ -75,6 +75,14 @@ bool computer_tile(const ComputerStatus &c, ComputerTile *out)
   if (!computer_reachable(c)) return false;
   char t[24];
   int top = computer_top_alert(c);
+  // Caldo e processore: al posto del dettaglio c'è il responsabile, se Monitor Mac lo sa (SPEC_MONITOR §5)
+  char who[64] = "";
+  if (top == CA_THERMAL || top == CA_CPU) {
+    MonitorStatus m;
+    monitor_get(&m);
+    monitor_culprit(m, who, sizeof(who));
+  }
+  out->monitor = who[0] != '\0';
   out->alert = top >= 0;
   out->color = top >= 0 ? level_color(c.alert[top], COL_TEXT) : COL_TEXT;
   switch (top) {
@@ -91,7 +99,7 @@ bool computer_tile(const ComputerStatus &c, ComputerTile *out)
     case CA_THERMAL:
       out->icon = IC_THERMOMETER;
       strlcpy(out->value, "Fa caldo", sizeof(out->value));
-      strlcpy(out->detail, "il Mac rallenta", sizeof(out->detail));
+      strlcpy(out->detail, who[0] ? who : "il Mac rallenta", sizeof(out->detail));
       return true;
     case CA_DISK:
       out->icon = IC_HDD;
@@ -107,7 +115,8 @@ bool computer_tile(const ComputerStatus &c, ComputerTile *out)
     case CA_CPU:
       out->icon = IC_MICROCHIP;
       strlcpy(out->value, "Processore al massimo", sizeof(out->value));
-      snprintf(out->detail, sizeof(out->detail), "da %lu min", (unsigned long)max(1UL, (unsigned long)c.cpu_high_s / 60));
+      if (who[0]) strlcpy(out->detail, who, sizeof(out->detail));
+      else snprintf(out->detail, sizeof(out->detail), "da %lu min", (unsigned long)max(1UL, (unsigned long)c.cpu_high_s / 60));
       return true;
     case CA_HEADPHONES:
       out->icon = IC_HEADPHONES;
@@ -216,7 +225,8 @@ static lv_obj_t *icon_title(lv_obj_t *box, const lv_font_t *icon_font, const cha
 
 enum ComputerMode { CM_NEVER, CM_UNREACHABLE, CM_DATA };
 // Scheda Comandi (SPEC_CONTROLLO_MAC §5): se capitano più cose insieme vince la prima
-enum CommandsMode { CMD_NEVER, CMD_UNREACHABLE, CMD_ASLEEP, CMD_OLD, CMD_PAIR, CMD_PAIRED_OK, CMD_READY };
+enum CommandsMode { CMD_NEVER, CMD_UNREACHABLE, CMD_ASLEEP, CMD_OLD, CMD_PAIR, CMD_PAIRED_OK, CMD_READY,
+                    CMD_MONITOR_CLOSED };  // solo scheda Monitor: l'app sul Mac è chiusa
 
 bool computer_home_button(const ComputerStatus &c, const char **icon, lv_color_t *color)
 {
@@ -304,6 +314,58 @@ struct Toggle {
   }
 };
 
+// Grafico della scheda Monitor (SPEC_MONITOR §3.3): 332x148, ultima mezz'ora, un punto al minuto
+struct TrendCard {
+  lv_obj_t *icon, *value, *detail, *chart = nullptr;
+  lv_chart_series_t *series;
+  int16_t shown[MONITOR_MINUTES];
+  void create(lv_obj_t *root, int y, const char *icon_text, const char *title, int lo, int hi)
+  {
+    lv_obj_t *box = ui_make_box(root, CX(444), y, 332, 148, COL_SURFACE, 12);
+    icon = icon_title(box, &font_ic_20, icon_text, 8, &font_it_16, COL_TEXT_2, title, 14);
+    value = ui_make_label(box, &font_it_sb30, COL_TEXT, "");
+    lv_obj_set_width(value, 120);
+    lv_obj_set_style_text_align(value, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_set_pos(value, 316 - 120, 10);
+    for (int i = 0; i < 3; i++) ui_make_box(box, 16, 54 + i * 31, 300, 1, COL_RAISED);
+    chart = lv_chart_create(box);
+    lv_obj_remove_style_all(chart);
+    lv_obj_set_pos(chart, 16, 54);
+    lv_obj_set_size(chart, 300, 63);
+    lv_obj_clear_flag(chart, LV_OBJ_FLAG_CLICKABLE);
+    lv_chart_set_type(chart, LV_CHART_TYPE_LINE);
+    lv_chart_set_div_line_count(chart, 0, 0);
+    lv_chart_set_point_count(chart, MONITOR_MINUTES);
+    lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, lo, hi);
+    lv_obj_set_style_line_width(chart, 3, LV_PART_ITEMS);
+    lv_obj_set_style_line_rounded(chart, true, LV_PART_ITEMS);
+    lv_obj_set_style_size(chart, 0, LV_PART_INDICATOR);
+    series = lv_chart_add_series(chart, COL_TEXT_2, LV_CHART_AXIS_PRIMARY_Y);
+    memset(shown, 0x7F, sizeof(shown));  // valori impossibili: il primo giro disegna sempre
+    lv_obj_set_pos(ui_make_label(box, &font_it_16, COL_TEXT_3, "30 min fa"), 16, 120);
+    detail = ui_make_label(box, &font_it_16, COL_TEXT_3, "");
+    lv_obj_set_width(detail, 190);
+    lv_obj_set_style_text_align(detail, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_set_pos(detail, 316 - 190, 120);
+  }
+  void set(const int16_t *history, bool warn, int lo, int hi)
+  {
+    lv_color_t color = warn ? COL_WARN : COL_TEXT_2;
+    ui_set_text_color(icon, color);
+    bool recolor = lv_color_to32(series->color) != lv_color_to32(color);
+    // L'ultimo minuto cambia a ogni pacchetto: si ridisegna quando ne comincia uno nuovo e quando arriva il suo
+    // primo valore (appena scattato il minuto è ancora -1)
+    const int last = MONITOR_MINUTES - 1;
+    bool moved = memcmp(shown, history, last * sizeof(int16_t)) != 0 || (shown[last] < 0) != (history[last] < 0);
+    if (!moved && !recolor) return;
+    memcpy(shown, history, sizeof(shown));
+    if (recolor) lv_chart_set_series_color(chart, series, color);
+    lv_coord_t *y = lv_chart_get_y_array(chart, series);
+    for (int i = 0; i < MONITOR_MINUTES; i++) y[i] = history[i] < 0 ? LV_CHART_POINT_NONE : constrain(history[i], lo, hi);
+    lv_chart_refresh(chart);
+  }
+};
+
 class ComputerView : public View {
   int tab;
   bool repair;  // codice di un abbinamento nuovo anche se già abbinato
@@ -333,6 +395,13 @@ class ComputerView : public View {
   uint32_t hold_until = 0;   // dopo il rilascio del cursore i valori del Mac aspettano la risposta
   // Abbinamento (§6)
   lv_obj_t *code_a = nullptr, *code_b, *code_until;
+  // Monitor (SPEC_MONITOR §3)
+  Circle verdict;
+  lv_obj_t *mon_title = nullptr, *mon_detail, *open_btn = nullptr, *open_label, *open_spin = nullptr;
+  lv_obj_t *top_name[MONITOR_TOP], *top_pct[MONITOR_TOP];
+  Bar top_bar[MONITOR_TOP];
+  TrendCard cpu_trend, temp_trend;
+  uint32_t shown_monitor = 0;
 
   static int status_mode(const ComputerStatus &c) { return !c.ever ? CM_NEVER : computer_reachable(c) ? CM_DATA : CM_UNREACHABLE; }
 
@@ -347,7 +416,22 @@ class ComputerView : public View {
     return CMD_READY;
   }
 
-  int mode_of(const ComputerStatus &c) const { return tab == CT_STATUS ? status_mode(c) : commands_mode(c); }
+  int monitor_mode(const ComputerStatus &c) const
+  {
+    if (!c.ever) return CMD_NEVER;
+    if (!computer_reachable(c)) return CMD_UNREACHABLE;
+    if (c.asleep) return CMD_ASLEEP;
+    if (!c.can_command) return CMD_OLD;
+    if (!c.paired) return CMD_PAIR;
+    MonitorStatus m;
+    monitor_get(&m);
+    return monitor_fresh(m) ? CMD_READY : CMD_MONITOR_CLOSED;
+  }
+
+  int mode_of(const ComputerStatus &c) const
+  {
+    return tab == CT_STATUS ? status_mode(c) : tab == CT_MONITOR ? monitor_mode(c) : commands_mode(c);
+  }
 
   // ---------- Intestazione (§3.1) ----------
 
@@ -364,9 +448,9 @@ class ComputerView : public View {
   void build_header(lv_obj_t *root, const ComputerStatus &c)
   {
     ui_make_back_button(root);
-    static const char *const TABS[] = { "Stato", "Comandi" };
-    static const int TX[] = { 152, 256 }, TW[] = { 104, 128 };
-    for (int i = 0; i < 2; i++) {
+    static const char *const TABS[] = { "Stato", "Monitor", "Comandi" };
+    static const int TX[] = { 152, 256, 376 }, TW[] = { 104, 120, 128 };
+    for (int i = 0; i < 3; i++) {
       lv_obj_t *t = ui_make_touch(root, CX(TX[i]), 0, TW[i], 64, COL_BG, false);
       lv_obj_t *l = ui_make_label(t, &font_it_sb20, i == tab ? COL_TEXT : COL_TEXT_3, TABS[i]);
       lv_obj_set_style_text_color(l, COL_TEXT, LV_STATE_PRESSED);
@@ -389,7 +473,7 @@ class ComputerView : public View {
       snprintf(text, sizeof(text), "ultimo dato %s", when);
     }
     lv_obj_t *label = ui_make_label(root, &font_it_16, header_reachable ? COL_TEXT_3 : COL_TEXT_2, text);
-    int w = min(text_width(text, &font_it_16), 368 - 18);
+    int w = min(text_width(text, &font_it_16), 256 - 18);
     lv_obj_set_width(label, w);
     lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
     int x = CX(776) - w, h = lv_font_get_line_height(&font_it_16);
@@ -522,6 +606,129 @@ class ComputerView : public View {
     disk.create(root, CX(560), IC_HDD, "Disco");
     build_bottom(root);
     refresh_status(c);
+  }
+
+  // ---------- Scheda Monitor (SPEC_MONITOR §3) ----------
+
+  static void open_cb(lv_event_t *e)
+  {
+    ComputerView *v = (ComputerView *)lv_event_get_user_data(e);
+    ComputerStatus c;
+    computer_get(&c);
+    if (c.cmd_pending & (1 << MC_MONITOR)) return;
+    computer_command(MC_MONITOR);
+    v->show_open_pending(true);
+  }
+
+  void make_open_button(lv_obj_t *parent, ButtonKind kind, int x, int y, int w)
+  {
+    open_btn = ui_make_button(parent, kind, x, y, w, 56, nullptr, "Apri sul Mac", open_cb, this);
+    if (kind == BTN_SECONDARY) lv_obj_set_style_border_color(open_btn, COL_PLACEHOLDER_FG, 0);
+    open_label = lv_obj_get_child(open_btn, 0);
+    open_spin = nullptr;
+  }
+
+  void show_open_pending(bool pending)
+  {
+    if (!open_btn || pending == (open_spin != nullptr)) return;
+    ui_set_hidden(open_label, pending);
+    if (pending) {
+      open_spin = ui_make_spinner(open_btn, 20, mode == CMD_MONITOR_CLOSED);
+    } else {
+      lv_obj_del(open_spin);
+      open_spin = nullptr;
+    }
+  }
+
+  // Pulsante sotto un blocco stato, centrato
+  static int below_block(lv_obj_t *block)
+  {
+    lv_obj_update_layout(block);
+    lv_obj_t *col = lv_obj_get_child(block, 1);
+    lv_obj_t *text = lv_obj_get_child(col, 1);
+    return lv_obj_get_y(col) + lv_obj_get_y(text) + lv_obj_get_height(text) + 24;
+  }
+
+  void build_monitor(lv_obj_t *root, const ComputerStatus &c)
+  {
+    if (mode == CMD_PAIR) {
+      lv_obj_t *b = ui_state_block(root, 0, 712, IC_LINK, COL_TEXT_2, "Abbina la scheda al Mac",
+                                   "Temperature e programmi arrivano solo a una scheda abbinata.");
+      ui_make_button(root, BTN_PRIMARY, (712 - 200) / 2, below_block(b), 200, 56, nullptr, "Abbina", [](lv_event_t *e) {
+        ((ComputerView *)lv_event_get_user_data(e))->tab = CT_COMMANDS;
+        nav_rebuild();
+      }, this);
+      return;
+    }
+    if (mode == CMD_MONITOR_CLOSED) {
+      lv_obj_t *b = ui_state_block(root, 0, 712, IC_LAPTOP, COL_TEXT_3, "Monitor Mac \xC3\xA8 chiusa",
+                                   "Aprila sul Mac per vedere temperature, programmi e andamento. Batteria, memoria e "
+                                   "disco restano nella scheda Stato.");
+      make_open_button(root, BTN_PRIMARY, (712 - 200) / 2, below_block(b), 200);
+      show_open_pending(c.cmd_pending & (1 << MC_MONITOR));
+      return;
+    }
+    if (mode != CMD_READY) {  // gli stessi blocchi della scheda Comandi
+      build_commands(root, c);
+      return;
+    }
+
+    lv_obj_t *head = ui_make_box(root, CX(104), 72, 672, 80, COL_SURFACE, 12);
+    verdict.create(head, 16, 12, IC_CHECK);
+    mon_title = ui_make_line_label(head, &font_it_sb20, COL_TEXT, 88, 15, 376);
+    mon_detail = ui_make_line_label(head, &font_it_16, COL_TEXT_2, 88, 43, 376);
+    make_open_button(head, BTN_SECONDARY, 480, 12, 176);
+    show_open_pending(c.cmd_pending & (1 << MC_MONITOR));
+
+    lv_obj_t *list = ui_make_box(root, CX(104), 160, 332, 304, COL_SURFACE, 12);
+    icon_title(list, &font_ic_20, IC_MICROCHIP, 8, &font_it_16, COL_TEXT_2, "Chi sta lavorando", 14);
+    lv_obj_t *unit = ui_make_label(list, &font_it_16, COL_TEXT_3, "% del Mac");
+    lv_obj_set_pos(unit, 316 - text_width("% del Mac", &font_it_16), 14);
+    for (int i = 0; i < MONITOR_TOP; i++) {
+      int y = 50 + i * 50;
+      top_name[i] = ui_make_line_label(list, &font_it_16, COL_TEXT, 16, y, 236);
+      top_pct[i] = ui_make_label(list, &font_it_sb20, COL_TEXT, "");
+      lv_obj_set_width(top_pct[i], 60);
+      lv_obj_set_style_text_align(top_pct[i], LV_TEXT_ALIGN_RIGHT, 0);
+      lv_obj_set_pos(top_pct[i], 316 - 60, y - 3);
+      top_bar[i].create(list, 16, y + 27, 300, 6);
+    }
+    cpu_trend.create(root, 160, IC_MICROCHIP, "Processore", 0, 100);
+    ui_set_text_raw(cpu_trend.detail, "adesso");
+    temp_trend.create(root, 316, IC_THERMOMETER, "Temperatura", 30, 110);
+    refresh_monitor();
+  }
+
+  void refresh_monitor()
+  {
+    if (!mon_title) return;
+    MonitorStatus m;
+    monitor_get(&m);
+    shown_monitor = m.version;
+    bool busy = m.cpu >= 80, hot = m.hot || m.temp >= 100;
+    if (m.level == AL_NONE) verdict.set(COL_RAISED, IC_CHECK, COL_AQ_2, false);
+    else verdict.set(level_color(m.level, COL_WARN), IC_WARN, COL_ON_ACCENT, false);
+    ui_set_text_raw(mon_title, m.title);
+    ui_set_text_raw(mon_detail, m.detail);
+    for (int i = 0; i < MONITOR_TOP; i++) {
+      bool there = i < m.top_count;
+      ui_set_text_raw(top_name[i], there ? m.top[i].name : "");
+      if (there) ui_set_text(top_pct[i], "%d%%", m.top[i].pct);
+      else ui_set_text_raw(top_pct[i], "");
+      ui_set_hidden(lv_obj_get_parent(top_bar[i].fill), !there);
+      // Arancio solo il responsabile: chi usa molto processore mentre il Mac è sotto sforzo. Minimo 2%: la barra
+      // è tonda e più corta non si vedrebbe
+      bool blame = (busy || hot) && there && m.top[i].pct >= 40;
+      top_bar[i].set(there ? max(2, (int)m.top[i].pct) : 0, blame ? COL_WARN : COL_TEXT_2);
+    }
+    if (m.cpu >= 0) ui_set_text(cpu_trend.value, "%d%%", m.cpu);
+    else ui_set_text_raw(cpu_trend.value, "\xE2\x80\x93");
+    if (m.temp >= 0) ui_set_text(temp_trend.value, "%d\xC2\xB0", m.temp);
+    else ui_set_text_raw(temp_trend.value, "\xE2\x80\x93");
+    if (m.fan) ui_set_text(temp_trend.detail, "ventole %d giri", (m.fan + 50) / 100 * 100);
+    else ui_set_text_raw(temp_trend.detail, "adesso");
+    cpu_trend.set(m.cpu_history, busy, 0, 100);
+    temp_trend.set(m.temp_history, hot, 30, 110);
   }
 
   // ---------- Scheda Comandi (§3) ----------
@@ -826,11 +1033,7 @@ class ComputerView : public View {
     snprintf(title, sizeof(title), "Abbinata a %s", c.name);
     lv_obj_t *block = ui_state_block(root, 0, 712, IC_CHECK, COL_ON_ACCENT, title, "Da adesso puoi comandare il Mac da qui.");
     ui_set_bg(lv_obj_get_child(block, 0), COL_ACCENT);
-    lv_obj_update_layout(block);
-    lv_obj_t *col = lv_obj_get_child(block, 1);
-    lv_obj_t *text = lv_obj_get_child(col, 1);
-    int y = lv_obj_get_y(col) + lv_obj_get_y(text) + lv_obj_get_height(text) + 24;
-    ui_make_button(root, BTN_PRIMARY, (712 - 200) / 2, y, 200, 56, nullptr, "Vai ai comandi", [](lv_event_t *e) {
+    ui_make_button(root, BTN_PRIMARY, (712 - 200) / 2, below_block(block), 200, 56, nullptr, "Vai ai comandi", [](lv_event_t *e) {
       ((ComputerView *)lv_event_get_user_data(e))->ok_until = 0;
       nav_rebuild();
     }, this);
@@ -895,6 +1098,7 @@ public:
 
     build_header(root, c);
     if (tab == CT_STATUS) build_status(root, c);
+    else if (tab == CT_MONITOR) build_monitor(root, c);
     else build_commands(root, c);
   }
 
@@ -933,6 +1137,13 @@ public:
         nav_toast("Schermo del Mac spento");
         close_confirm();
       }
+      if (c.cmd_done_kind == MC_MONITOR && tab == CT_MONITOR) nav_toast("Monitor Mac \xC3\xA8 aperta sul Mac");
+    }
+    if (tab == CT_MONITOR) {
+      show_open_pending(c.cmd_pending & (1 << MC_MONITOR));
+      MonitorStatus m;
+      monitor_get(&m);
+      if (md == CMD_READY && m.version != shown_monitor) refresh_monitor();
     }
     if (tab == CT_COMMANDS && mode == CMD_PAIR && c.code_renewed != seen_renewed) {
       seen_renewed = c.code_renewed;
@@ -958,6 +1169,8 @@ public:
     hp_name = nullptr;
     vol_out = nullptr;
     code_a = nullptr;
+    mon_title = open_btn = open_spin = nullptr;
+    verdict.spin = nullptr;
     confirm_spin = nullptr;
     mute.spin = mic.circle.spin = awake.circle.spin = confirm_circle.spin = nullptr;
   }

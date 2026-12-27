@@ -5,6 +5,7 @@
 #include <Preferences.h>
 #include <mbedtls/md.h>
 #include "psram_json.h"
+#include "spotify_internal.h"
 
 static const uint16_t PORT = 3234;
 static const uint32_t REPLY_TIMEOUT_MS = 2000;  // comando senza risposta: non riuscito (§5)
@@ -14,6 +15,7 @@ static const int CODE_ATTEMPTS = 5;             // dopo 5 tentativi sbagliati la
 
 static SemaphoreHandle_t mutex;
 static ComputerStatus status;
+static MonitorStatus *monitor;  // in PSRAM
 static NetworkUDP udp;
 static bool listening = false;
 
@@ -101,6 +103,7 @@ void computer_init()
   mutex = xSemaphoreCreateMutex();
   memset(&status, 0, sizeof(status));
   status.volume = -1, status.light = -1;
+  monitor = (MonitorStatus *)heap_caps_calloc(1, sizeof(MonitorStatus), MALLOC_CAP_SPIRAM);
   key_load();
 }
 
@@ -109,6 +112,28 @@ void computer_get(ComputerStatus *out)
   xSemaphoreTake(mutex, portMAX_DELAY);
   *out = status;
   xSemaphoreGive(mutex);
+}
+
+void monitor_get(MonitorStatus *out)
+{
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  *out = *monitor;
+  xSemaphoreGive(mutex);
+}
+
+bool monitor_fresh(const MonitorStatus &m) { return m.ever && millis() - m.at_ms < COMPUTER_TIMEOUT_MS; }
+
+void monitor_culprit(const MonitorStatus &m, char *out, size_t n)
+{
+  out[0] = '\0';
+  if (!monitor_fresh(m)) return;
+  for (int i = 0; i < m.top_count; i++) {
+    if (!strcmp(m.top[i].name, "Resto del sistema")) continue;  // non è un programma
+    const char *dot = strstr(m.top[i].name, " \xC2\xB7 ");
+    int len = dot ? dot - m.top[i].name : strlen(m.top[i].name);
+    snprintf(out, n, "%.*s %d%%", len, m.top[i].name, m.top[i].pct);
+    return;
+  }
 }
 
 bool computer_reachable(const ComputerStatus &c) { return c.ever && millis() - c.at_ms < COMPUTER_TIMEOUT_MS; }
@@ -251,7 +276,7 @@ static void changed() { status.version++; }
 
 // ---------- Comandi (§3) ----------
 
-static const char *const CMD_NAMES[MC_COUNT] = { "vol", "mute", "mic", "awake", "screen", "sleep" };
+static const char *const CMD_NAMES[MC_COUNT] = { "vol", "mute", "mic", "awake", "screen", "sleep", "monitor" };
 static int cmd_want[MC_COUNT];       // valore da mandare
 static bool cmd_dirty[MC_COUNT];     // da mandare al prossimo giro del task di rete
 static uint32_t cmd_seq[MC_COUNT];   // numero dell'ultimo invio, per riconoscere la risposta
@@ -525,6 +550,38 @@ void computer_poll(bool connected)
   xSemaphoreGive(mutex);
 }
 
+// "PM1 {json}": temperature, programmi e andamento dell'ultima mezz'ora (chiavi in SPEC_MONITOR §6)
+static void handle_monitor(const char *body)
+{
+  // Solo dal Mac che ha mandato lo stato: un altro computer in rete non può scrivere sullo schermo
+  if (!mac_port || udp.remoteIP() != mac_ip) return;
+  JsonDocument doc(PsramAllocator::instance());
+  if (deserializeJson(doc, body)) return;
+  MonitorStatus m = {};
+  m.ever = true;
+  m.level = constrain(doc["l"] | 0, 0, 2);
+  clean_text(doc["s"] | "", m.title, sizeof(m.title));
+  clean_text(doc["d"] | "", m.detail, sizeof(m.detail));
+  m.cpu = doc["c"] | -1;
+  m.temp = doc["tc"] | -1;
+  m.hot = (doc["hot"] | 0) != 0;
+  for (JsonVariant f : doc["f"].as<JsonArray>()) m.fan = max((int)m.fan, f | 0);
+  for (JsonArray t : doc["top"].as<JsonArray>()) {
+    if (m.top_count == MONITOR_TOP) break;
+    clean_text(t[0] | "", m.top[m.top_count].name, sizeof(m.top[0].name), "?");
+    m.top[m.top_count++].pct = constrain(t[1] | 0, 0, 100);
+  }
+  for (int i = 0; i < MONITOR_MINUTES; i++) {
+    m.cpu_history[i] = doc["hc"][i] | -1;
+    m.temp_history[i] = doc["ht"][i] | -1;
+  }
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  m.at_ms = millis();
+  m.version = monitor->version + 1;
+  *monitor = m;
+  xSemaphoreGive(mutex);
+}
+
 static void handle_packet()
 {
   char buf[768];
@@ -534,6 +591,7 @@ static void handle_packet()
   buf[n] = '\0';
   if (!strncmp(buf, "MR1 ", 4)) return handle_reply(buf + 4);
   if (!strncmp(buf, "PA1 ", 4)) return handle_pair(buf + 4);
+  if (!strncmp(buf, "PM1 ", 4)) return handle_monitor(buf + 4);
   if (strncmp(buf, "PC1 ", 4) != 0) return;
   JsonDocument doc(PsramAllocator::instance());
   if (deserializeJson(doc, buf + 4)) return;
@@ -552,6 +610,10 @@ static void handle_packet()
   c.disk_total_gb = doc["dt"] | 0.0f;
   c.uptime_s = doc["u"] | 0;
   c.thermal = (doc["t"] | 0) != 0;
+  // Sui Mac Apple Silicon pmset non dice se rallenta per il caldo: lo dice Monitor Mac
+  MonitorStatus m;
+  monitor_get(&m);
+  if (monitor_fresh(m) && m.hot) c.thermal = true;
   strlcpy(c.headphones, doc["hn"] | "", sizeof(c.headphones));
   c.headphones_battery = doc["hb"] | -1;
   c.light = doc["lu"] | -1;
@@ -582,14 +644,14 @@ void computer_serial(const char *args)
     changed();
     xSemaphoreGive(mutex);
   } else if (!strncmp(args, "COMANDO", 7)) {
-    static const char *const NAMES[MC_COUNT] = { "volume", "muto", "microfono", "sveglio", "schermo", "stop" };
+    static const char *const NAMES[MC_COUNT] = { "volume", "muto", "microfono", "sveglio", "schermo", "stop", "monitor" };
     char name[16] = "";
     int value = 0;
     sscanf(args + 7, "%15s %d", name, &value);
     int k = 0;
     while (k < MC_COUNT && strcmp(name, NAMES[k])) k++;
     if (k == MC_COUNT) {
-      Serial.println("COMPUTER COMANDO: volume <0-100>, muto <0/1>, microfono <0/1>, sveglio <0/1>, schermo, stop");
+      Serial.println("COMPUTER COMANDO: volume <0-100>, muto <0/1>, microfono <0/1>, sveglio <0/1>, schermo, stop, monitor");
       return;
     }
     computer_command((MacCommand)k, value);
@@ -639,6 +701,13 @@ void computer_serial(const char *args)
                   c.paired ? "abbinato" : "non abbinato", c.volume, c.out_muted ? " muto" : "", c.output,
                   c.mic_muted ? "muto" : "acceso", c.input, c.awake, c.asleep ? ", in stop" : "");
   Serial.printf("  in corso 0x%02x, riusciti %u, non riusciti %u\n", c.cmd_pending, c.cmd_done, c.cmd_failed);
+  MonitorStatus m;
+  monitor_get(&m);
+  if (!m.ever) Serial.println("  monitor: nessun dato");
+  else
+    Serial.printf("  monitor%s: \"%s\" / \"%s\", livello %d, processore %d%%, %d gradi, ventole %u, %d programmi, %lu s fa\n",
+                  monitor_fresh(m) ? "" : " (vecchio)", m.title, m.detail, m.level, m.cpu, m.temp, m.fan, m.top_count,
+                  (unsigned long)((millis() - m.at_ms) / 1000));
   if (c.pairing) Serial.printf("  codice di abbinamento %s\n", c.code);
   Serial.printf("  RAM interna libera %lu KB (minimo %lu KB)\n", (unsigned long)(ESP.getFreeHeap() / 1024),
                 (unsigned long)(ESP.getMinFreeHeap() / 1024));

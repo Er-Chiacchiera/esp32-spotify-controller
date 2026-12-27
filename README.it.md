@@ -25,6 +25,7 @@ Le foto sono prese direttamente dalla scheda.
   - **sole e luna**: alba, tramonto, ore di luce, indice UV, fase della luna;
   - **aria**: indice europeo della qualità dell'aria, inquinanti e pollini.
 - **Stato del computer**: un piccolo programma sul Mac (`strumenti/ponte_computer.py`) manda via Wi-Fi ogni 5 secondi batteria, processore, memoria, disco e batteria delle cuffie. Un riquadro della Home mostra la batteria, oppure un avviso (batteria scarica, disco quasi pieno, caldo…); toccandolo si apre una pagina con tutti i dati.
+- **Monitor del Mac**: con l'app Monitor Mac aperta, una terza scheda dice se il Mac è sotto sforzo, quali sono i cinque programmi più attivi e com'è andata l'ultima mezz'ora di processore e temperatura. Un pulsante apre l'app sul Mac. Questi dati vanno solo alla scheda abbinata.
 - **Città**: cerchi qualsiasi città con la tastiera sullo schermo, ne tieni fino a 8 in un elenco con la temperatura di adesso, con la stella scegli la predefinita della Home, e dalla pagina Meteo guardi un'altra città al volo.
 - **Qualsiasi giorno da 7 giorni fa a 7 giorni avanti** per meteo, sole e luna, aria (l'aria solo fino a 4 giorni avanti): con le frecce o scorrendo col dito.
 - **Brano successivo** e play/pausa sempre a portata nella barra laterale di ogni pagina.
@@ -158,6 +159,7 @@ Alcuni comandi:
 | `METEO <lat> <lon> <città>` / `METEO AUTO` | aggiunge una città e la rende predefinita / torna predefinita la posizione ricavata dalla connessione |
 | `METEO ARIA <indice>`, `METEO POLLINI <tipo> <grani>`, `METEO LUNA <giorni>` | valori finti per le prove |
 | `COMPUTER`, `COMPUTER PROVA <dato> <valore>` | stampa lo stato del computer / valori finti per le prove |
+| `COMPUTER COMANDO monitor` | apre Monitor Mac sul Mac abbinato |
 | `INATTIVO <s>` | finge che nessuno tocchi lo schermo da s secondi |
 
 ## Come è stato fatto

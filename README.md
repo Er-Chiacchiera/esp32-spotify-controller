@@ -25,6 +25,7 @@ The interface is in Italian (the project was made in Italy). The screenshots are
   - **sun and moon**: sunrise, sunset, daylight, UV index, moon phase;
   - **air**: European air quality index, pollutants and pollen.
 - **Computer status**: a small program on the Mac (`strumenti/ponte_computer.py`) sends battery, CPU, memory, disk and headphone battery over Wi-Fi every 5 seconds. A home tile shows the battery, or a warning (low battery, disk almost full, heat…); tapping it opens a page with everything.
+- **Mac monitor**: with the companion app Monitor Mac running, a third tab shows whether the Mac is under strain, the five busiest programs, and the last half hour of CPU and temperature. A button opens the app on the Mac. This data goes only to the paired board.
 - **Cities**: search any city with the on-screen keyboard, keep up to 8 in a list with their current temperature, star one as the default for the home screen, or look at another city on the fly from the weather page.
 - **Any day from 7 days ago to 7 days ahead** for weather, sun and moon, and air quality (air only up to 4 days ahead): arrows or a swipe.
 - **Next track** and play/pause always at hand in the side bar of every page.
@@ -158,6 +159,7 @@ Some commands:
 | `METEO <lat> <lon> <city>` / `METEO AUTO` | adds a city and makes it the default / default back to the location from the internet connection |
 | `METEO ARIA <index>`, `METEO POLLINI <type> <grains>`, `METEO LUNA <days>` | fake values for testing |
 | `COMPUTER`, `COMPUTER PROVA <field> <value>` | prints the computer status / fake values for testing |
+| `COMPUTER COMANDO monitor` | opens Monitor Mac on the paired Mac |
 | `INATTIVO <s>` | pretends nobody has touched the screen for s seconds |
 
 ## How it was made

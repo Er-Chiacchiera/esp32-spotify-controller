@@ -178,10 +178,11 @@ static void open_weather(lv_event_t *e)
   else nav_open_view(view_weather());
 }
 static const int TAB_COMPUTER = -1;  // riquadro del computer: apre la pagina Computer (SPEC_COMPUTER §2)
+static const int TAB_MONITOR = -2;   // con l'avviso di caldo o processore: la scheda Monitor (SPEC_MONITOR §5)
 static void open_small(lv_event_t *e)
 {
   int tab = ((SmallTile *)lv_event_get_user_data(e))->tab;
-  nav_open_view(tab == TAB_COMPUTER ? view_computer() : view_weather(tab));
+  nav_open_view(tab == TAB_COMPUTER ? view_computer() : tab == TAB_MONITOR ? view_computer(CT_MONITOR) : view_weather(tab));
 }
 
 static lv_obj_t *make_group(lv_obj_t *parent, int w, int h)
@@ -427,8 +428,8 @@ static void update_smalls(const Weather &w, WeatherState st, int di, bool can_op
 
   // Si ridisegna solo se cambia una voce (SPEC_SOLE_ARIA §3.4)
   char sig[256];
-  snprintf(sig, sizeof(sig), "%d|%d,%d,%d,%d|%d,%d,%d|%d|%d,%d|%d,%s,%06lx,%s,%s", loading, sun, kind, ev, light, air,
-           level, w.air.aqi, pollen, moon.phase, moon.lit, computer, computer ? pc.icon : "",
+  snprintf(sig, sizeof(sig), "%d|%d,%d,%d,%d|%d,%d,%d|%d|%d,%d|%d%d,%s,%06lx,%s,%s", loading, sun, kind, ev, light, air,
+           level, w.air.aqi, pollen, moon.phase, moon.lit, computer, computer && pc.monitor, computer ? pc.icon : "",
            computer ? (unsigned long)lv_color_to32(pc.color) & 0xFFFFFF : 0UL, computer ? pc.value : "",
            computer ? pc.detail : "");
   if (!strcmp(sig, shown) && can_open == shown_open) return;
@@ -453,7 +454,8 @@ static void update_smalls(const Weather &w, WeatherState st, int di, bool can_op
     }
     // Priorità (SPEC_COMPUTER §3.1): Sole > Aria > Computer con avviso > Pollini > Computer normale > Luna
     if (computer && pc.alert)
-      set_small(smalls[n++], pc.icon, pc.color, nullptr, "Computer", pc.value, pc.detail, TAB_COMPUTER);
+      set_small(smalls[n++], pc.icon, pc.color, nullptr, "Computer", pc.value, pc.detail,
+                pc.monitor ? TAB_MONITOR : TAB_COMPUTER);
     if (air && pollen >= 2 && n < 3) {
       // I due tipi con più grani al livello più alto: "Olivo, graminacee"
       int a = -1, b = -1;

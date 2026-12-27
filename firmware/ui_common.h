@@ -79,7 +79,7 @@ LV_FONT_DECLARE(font_ic_40);
 #define IC_CLOSE "\xEF\x80\x8D"
 #define IC_CHECK "\xEF\x80\x8C"  // font_ic_20/28/40
 #define IC_REFRESH "\xEF\x80\xA1"
-#define IC_WARN "\xEF\x81\xB1"
+#define IC_WARN "\xEF\x81\xB1"  // font_ic_20/28/40
 #define IC_BACKSPACE "\xEF\x95\x9A"
 #define IC_COMPUTER "\xEF\x84\x88"
 #define IC_PHONE "\xEF\x8F\x8D"

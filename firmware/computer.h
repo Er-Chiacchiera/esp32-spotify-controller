@@ -49,7 +49,25 @@ struct ComputerStatus {
   uint16_t pair_done;       // cresce a ogni abbinamento riuscito
 };
 
-enum MacCommand { MC_VOLUME, MC_MUTE, MC_MIC, MC_AWAKE, MC_SCREEN, MC_SLEEP, MC_COUNT };
+// Monitor del Mac (design/monitor/SPEC_MONITOR.md): lo scrive l'app Monitor Mac, lo manda ponte_computer.py
+// nel pacchetto "PM1", solo alla scheda abbinata
+static const int MONITOR_TOP = 5, MONITOR_MINUTES = 30;
+struct MonitorStatus {
+  bool ever;
+  uint32_t at_ms;           // millis() dell'ultimo pacchetto
+  uint32_t version;         // cresce a ogni pacchetto
+  uint8_t level;            // AlertLevel del giudizio
+  char title[48];           // "Il Mac lavora tranquillo"
+  char detail[96];          // "Il più attivo è Google Chrome"
+  int16_t cpu, temp;        // %, °C (-1 se manca)
+  uint16_t fan;             // giri al minuto della ventola più veloce, 0 se manca
+  bool hot;                 // il Mac rallenta per il caldo
+  uint8_t top_count;
+  struct { char name[56]; uint8_t pct; } top[MONITOR_TOP];  // programmi più attivi, % di tutto il Mac
+  int16_t cpu_history[MONITOR_MINUTES], temp_history[MONITOR_MINUTES];  // un valore al minuto, -1 se manca
+};
+
+enum MacCommand { MC_VOLUME, MC_MUTE, MC_MIC, MC_AWAKE, MC_SCREEN, MC_SLEEP, MC_MONITOR, MC_COUNT };
 
 static const uint32_t COMPUTER_TIMEOUT_MS = 30000;  // senza pacchetti da 30 s: non raggiungibile
 
@@ -57,10 +75,14 @@ void computer_init();
 void computer_poll(bool connected);  // dal task di rete ogni 100 ms, anche senza Wi-Fi (scadenza dei comandi)
 void computer_get(ComputerStatus *out);
 bool computer_reachable(const ComputerStatus &c);
+void monitor_get(MonitorStatus *out);
+bool monitor_fresh(const MonitorStatus &m);  // false se Monitor Mac è chiusa sul Mac
+// Il programma che lavora di più, senza il progetto dopo il punto ("next-server 54%"); "" se non si sa
+void monitor_culprit(const MonitorStatus &m, char *out, size_t n);
 // L'avviso più importante (critico prima di attenzione, poi l'ordine di ComputerAlert), -1 se nessuno
 int computer_top_alert(const ComputerStatus &c);
 // Comandi al Mac abbinato (dal task dell'interfaccia). Volume: valore 0-100, mandato al massimo ogni 150 ms
-// (vale l'ultimo). Muto, microfono, tieni sveglio: 1 acceso/muto, 0 spento. Schermo e stop: senza valore.
+// (vale l'ultimo). Muto, microfono, tieni sveglio: 1 acceso/muto, 0 spento. Schermo, stop e monitor (apre Monitor Mac): senza valore.
 void computer_command(MacCommand cmd, int value = 0);
 // Abbinamento: apre un codice nuovo (o tiene quello valido se fresh è false); close lo chiude.
 // L'abbinamento vecchio resta valido finché un Mac non scrive il codice nuovo.
@@ -72,5 +94,5 @@ void computer_pair_close();
 // minuti, cpu, memoria (% libera), disco (GB liberi), caldo (0/1), cuffie (%, -1 nessuna), fisso,
 // luce (luce dello schermo del Mac, -1 coperchio chiuso).
 // "COMPUTER ABBINA" apre un codice e lo stampa, "COMPUTER DIMENTICA" cancella l'abbinamento,
-// "COMPUTER COMANDO <volume|muto|microfono|sveglio|schermo|stop> [valore]" manda un comando al Mac.
+// "COMPUTER COMANDO <volume|muto|microfono|sveglio|schermo|stop|monitor> [valore]" manda un comando al Mac.
 void computer_serial(const char *args);

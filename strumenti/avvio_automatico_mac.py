@@ -17,6 +17,7 @@ import plistlib
 import shutil
 import subprocess
 import sys
+import time
 
 LABEL = "com.controllerspotify.ponte-computer"
 HOME = os.path.expanduser("~")
@@ -69,7 +70,11 @@ def main():
             "StandardOutPath": LOG,
             "StandardErrorPath": LOG,
         }, f)
-    r = launchctl("bootstrap", f"gui/{os.getuid()}", PLIST)
+    for _ in range(20):  # finché la copia di prima non è chiusa del tutto dà "5: Input/output error"
+        r = launchctl("bootstrap", f"gui/{os.getuid()}", PLIST)
+        if r.returncode == 0:
+            break
+        time.sleep(0.5)
     if r.returncode != 0:
         sys.exit(f"launchctl non ha caricato l'agente: {r.stderr.strip()}")
     print(f"Fatto: ponte_computer.py parte da solo a ogni accesso al Mac. Registro in {LOG}")
